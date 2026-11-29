@@ -59,7 +59,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     <header className="sky-text relative z-20 mx-auto flex max-w-7xl items-center justify-between gap-2 px-4 py-3 sm:px-7">
       <Link href="/today" className="flex min-w-0 items-center gap-2.5">
         <Image src="/logo.svg" alt="HawaHisaab" width={40} height={40} className="size-10 shrink-0 rounded-[29%] shadow-md" />
-        <span className="hidden min-w-0 min-[420px]:block"><span className="block truncate text-[11px] font-extrabold uppercase tracking-[.14em] text-ink/65">{household?.placeLabel ?? ''}</span><span className="block truncate text-sm font-extrabold">HawaHisaab</span></span>
+        <span className="hidden min-w-0 min-[420px]:block"><span className="block truncate text-[11px] font-extrabold uppercase tracking-[.14em] text-ink">{household?.placeLabel ?? ''}</span><span className="block truncate text-sm font-extrabold">HawaHisaab</span></span>
       </Link>
       {nav('glass hidden rounded-full lg:block')}
       <div className="flex shrink-0 items-center gap-1.5">
