@@ -48,6 +48,9 @@ A route test checks that every code below has its anchor in this file.
 ### `AIR_UNAVAILABLE`
 502. Both CPCB and Open-Meteo failed. Extra fields: `upstreams: { cpcb: string, openMeteo: string }` (a reason per source, never an upstream URL), `lastGoodAt: string | null`, `retryAfter: 60`.
 
+### `PLACES_UNAVAILABLE`
+502. Open-Meteo geocoding failed (city search only; the rest of the app is unaffected). Extra field: `upstream` (a reason, never a URL), `retryAfter: 60`.
+
 ### `DB_UNAVAILABLE`
 503. Supabase did not answer. Reads have no side effects; household creation is safe to retry because `create_household` returns the existing household. Retry at most 3 times.
 
@@ -103,7 +106,7 @@ interface Impact {
 
 `q`: 2–64 characters (the client debounces 300 ms). Open-Meteo geocoding with `countryCode=IN`, no key, cached 24 h; works when CPCB is down.
 
-`200 { places: { name: string, admin1: string | null, lat: number, lon: number }[] }` (at most 10).
+`200 { places: { name: string, admin1: string | null, lat: number, lon: number }[] }` (at most 10; lat/lon rounded to 0.01° so they pass `/api/air`). Errors: `400`, `429`, `502 PLACES_UNAVAILABLE`.
 
 ## `GET /api/air?lat=28.61&lon=77.21` (public, 120/h per IP)
 
@@ -218,5 +221,5 @@ The What-If simulator and the indoor card run `lib/core` in the browser (`comput
 | 413 | `PAYLOAD_TOO_LARGE` |
 | 429 | `RATE_LIMITED`, with `retryAfter` |
 | 500 | `INTERNAL` |
-| 502 | `AIR_UNAVAILABLE` |
+| 502 | `AIR_UNAVAILABLE`, `PLACES_UNAVAILABLE` |
 | 503 | `DB_UNAVAILABLE`, or `/api/health` when `ok` is false |

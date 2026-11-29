@@ -28,14 +28,20 @@ async function main() {
     const text = await res.text()
     if (text.includes(key)) throw new Error('the response contains the key; nothing saved')
     say(`page offset ${offset}: HTTP ${res.status}, ${Buffer.byteLength(text)} bytes`)
-    if (!res.ok) { say(text.slice(0, 2000)); process.exit(1) }
+    if (!res.ok) {
+      say(text.slice(0, 2000))
+      process.exit(1)
+    }
     const body = JSON.parse(text) as { records?: CpcbRecord[]; total?: number | string; field?: unknown }
     bodies.push(body)
     const page = body.records ?? []
     records.push(...page)
     if (page.length < PAGE || records.length >= Number(body.total)) break
   }
-  if (!records.length) { say('no records returned:', bodies[0] ?? null); process.exit(1) }
+  if (!records.length) {
+    say('no records returned:', bodies[0] ?? null)
+    process.exit(1)
+  }
 
   mkdirSync('test/fixtures', { recursive: true })
   writeFileSync('test/fixtures/cpcb-sample.json', JSON.stringify(bodies))
@@ -43,7 +49,10 @@ async function main() {
   const now = new Date()
   const distinct = (field: string) => [...new Set(records.map(r => String(r[field])))]
   const stamps = records.map(r => ({ raw: String(r.last_update), iso: parseCpcbLastUpdate(String(r.last_update)) }))
-  const parsed = stamps.filter(s => s.iso).map(s => s.iso as string).sort()
+  const parsed = stamps
+    .filter(s => s.iso)
+    .map(s => s.iso as string)
+    .sort()
   const today = parsed.filter(iso => iso.startsWith(todayIst(now))).length
   const na = records.filter(r => Object.values(r).some(v => v === 'NA')).length
   const num = (v: unknown) => (v === 'NA' || v === null || v === '' ? NaN : Number(v))
@@ -64,10 +73,12 @@ async function main() {
   say(`records with an "NA" value: ${na}`)
   say(`min ≤ avg ≤ max in ${inside}/${triples.length}; mean (avg − min)/(max − min) = ${(position.reduce((a, b) => a + b, 0) / position.length).toFixed(2)}`)
   say('3 sample records:', records.slice(0, 3))
-  say(today >= 100 ? '\nDONE: ≥ 100 records with today\'s last_update' : '\nNOT DONE: fewer than 100 records with today\'s last_update')
+  say(today >= 100 ? "\nDONE: ≥ 100 records with today's last_update" : "\nNOT DONE: fewer than 100 records with today's last_update")
 }
 
 main().catch((err: unknown) => {
-  say(`probe failed: ${err instanceof Error ? `${err.message}${err.cause ? ` (${String((err.cause as { code?: unknown }).code ?? err.cause)})` : ''}` : String(err)}`)
+  say(
+    `probe failed: ${err instanceof Error ? `${err.message}${err.cause ? ` (${String((err.cause as { code?: unknown }).code ?? err.cause)})` : ''}` : String(err)}`,
+  )
   process.exit(1)
 })

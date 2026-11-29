@@ -4,7 +4,8 @@ import { NextRequest } from 'next/server'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
 import { ProblemCode } from '../../lib/core/schemas'
-import { ipKey, REPO_URL, RouteError, withRoute } from '../../lib/server/route'
+import { ipKey } from '../../lib/server/rate-limit'
+import { REPO_URL, RouteError, withRoute } from '../../lib/server/route'
 
 const getUser = vi.fn()
 vi.mock('../../lib/server/supabase', () => ({

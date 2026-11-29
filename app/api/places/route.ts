@@ -1,8 +1,13 @@
-import { mockPlaces, placeLabel } from '@/lib/household'
+import { PlacesQuery } from '@/lib/core/schemas'
+import { searchPlaces, UpstreamError } from '@/lib/server/openmeteo'
+import { RouteError, withRoute } from '@/lib/server/route'
 
-// Mock of GET /api/places (API.md). The real route (Open-Meteo geocoding) replaces this body; the response shape stays.
-export function GET(request: Request) {
-  const query = new URL(request.url).searchParams.get('q')?.trim().slice(0, 64).toLowerCase() ?? ''
-  const places = query.length < 2 ? [] : mockPlaces.filter(place => placeLabel(place).toLowerCase().includes(query)).slice(0, 10)
-  return Response.json({ places })
-}
+/** API.md GET /api/places?q= (public, 120/h per IP): Open-Meteo geocoding in India; independent of CPCB. */
+export const GET = withRoute({ auth: 'none', limit: { perHour: 120 }, input: PlacesQuery }, async ({ input }) => {
+  try {
+    return Response.json({ places: await searchPlaces(input.q) }, { headers: { 'cache-control': 'public, max-age=3600' } })
+  } catch (err) {
+    if (!(err instanceof UpstreamError)) throw err
+    throw new RouteError('PLACES_UNAVAILABLE', 'City search is unavailable right now.', { upstream: err.reason, retryAfter: 60 })
+  }
+})

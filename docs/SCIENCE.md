@@ -25,7 +25,7 @@ Everything here lives in `lib/core` as **pure, unit-tested TypeScript**. Gemini 
 3. Severe band upper limits for interpolation: **PM2.5 250→380, PM10 430→510** (common open-source CPCB implementations; **VERIFY**). For other pollutants above their Severe lower bound, the sub-index is clamped to 401 unless a verified upper limit is added. Every sub-index is capped at 500.
 4. **AQI = max(sub-indices)**. The **dominant pollutant** is the argmax.
 5. **Validity rule (CPCB):** compute AQI only if ≥ 3 pollutants are present **and** one of them is PM2.5 or PM10. Otherwise return `aqi: null` and show the PM2.5 band as "PM2.5 only".
-6. Averaging: NAQI expects 24 h averages (8 h for CO/O₃). The data.gov.in feed's `pollutant_avg` is **assumed** to be a 24 h average (**VERIFY** in the live test, task C-1).
+6. Averaging: NAQI expects 24 h averages (8 h for CO/O₃). The data.gov.in feed's `avg_value` is a window (24 h) average, and it is a **sub-index**, not a concentration (C-1, AG-7; TRD §4): the AQI is the max of the published sub-indices, and PM2.5 in µg/m³ is the inverse of its sub-index on the same continuous ranges. The Open-Meteo estimate uses trailing 24 h means (8 h for CO and O₃; CO converted from µg/m³ to mg/m³) so both sources give a 24-hour AQI.
 
 Band from AQI: 0–50 Good · 51–100 Satisfactory · 101–200 Moderate · 201–300 Poor · 301–400 Very Poor · 401–500 Severe.
 

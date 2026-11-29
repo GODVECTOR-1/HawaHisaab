@@ -4,6 +4,5 @@
   "extends": "./tsconfig.json",
   "compilerOptions": { "noUncheckedIndexedAccess": true },
   "include": ["next-env.d.ts", "*.ts", "*.mts", "lib/core/**/*.ts", "lib/server/**/*.ts", "lib/env.ts", "app/api/**/*.ts", "scripts/**/*.ts", "test/**/*.ts"],
-  // The mock route imports lib/household.ts (a v0 mock); AG-7 replaces it.
-  "exclude": ["node_modules", "app/api/places/route.ts"]
+  "exclude": ["node_modules"]
 }

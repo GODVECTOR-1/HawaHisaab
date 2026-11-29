@@ -7,6 +7,8 @@ const env = vi.hoisted(() => ({ GEMINI_API_KEY: undefined as string | undefined,
 const pingDb = vi.hoisted(() => vi.fn<() => Promise<boolean>>())
 vi.mock('../../lib/env', () => ({ env }))
 vi.mock('../../lib/server/supabase', () => ({ pingDb, createSupabase: vi.fn() }))
+const readIndex = vi.hoisted(() => vi.fn())
+vi.mock('../../lib/server/cpcb', () => ({ readIndex }))
 
 const fetchMock = vi.fn<typeof fetch>()
 const answer = (status: number) => fetchMock.mockResolvedValue(new Response('{}', { status }))
@@ -22,6 +24,7 @@ async function health() {
 beforeEach(() => {
   Object.assign(env, { GEMINI_API_KEY: KEY, GEMINI_DAILY_CAP: 15 })
   pingDb.mockResolvedValue(true)
+  readIndex.mockResolvedValue({ reason: 'error' })
   answer(200)
   vi.stubGlobal('fetch', fetchMock)
   vi.spyOn(console, 'log').mockImplementation(() => {})
@@ -54,6 +57,11 @@ describe('GET /api/health', () => {
     const { res, body } = await health()
     expect(res.status).toBe(200)
     expect(body.cpcbAgeMin).toBeNull()
+  })
+
+  it('cpcbAgeMin = minutes since the feed last_update', async () => {
+    readIndex.mockResolvedValue({ index: { observedAt: new Date(Date.now() - 90 * 60_000).toISOString(), stations: [] } })
+    expect((await health()).body.cpcbAgeMin).toBe(90)
   })
 
   it('aiReason no_key without a key and cap when GEMINI_DAILY_CAP is 0, without probing', async () => {

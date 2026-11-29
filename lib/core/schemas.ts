@@ -16,7 +16,7 @@ const RETRYABLE: ReadonlySet<FallbackReason> = new Set<FallbackReason>(['timeout
 /** Whether "Retry with AI" is offered: only for timeout/upstream/invalid_output, and only while AI is available (docs/AI.md, fallback reasons). */
 export const canRetry = (reason: FallbackReason | null, aiAvailable: boolean): boolean => aiAvailable && reason !== null && RETRYABLE.has(reason)
 
-export const ProblemCode = z.enum(['BAD_REQUEST', 'UNAUTHENTICATED', 'NOT_FOUND', 'PAYLOAD_TOO_LARGE', 'RATE_LIMITED', 'AIR_UNAVAILABLE', 'DB_UNAVAILABLE', 'INTERNAL'])
+export const ProblemCode = z.enum(['BAD_REQUEST', 'UNAUTHENTICATED', 'NOT_FOUND', 'PAYLOAD_TOO_LARGE', 'RATE_LIMITED', 'AIR_UNAVAILABLE', 'PLACES_UNAVAILABLE', 'DB_UNAVAILABLE', 'INTERNAL'])
 export type ProblemCode = z.infer<typeof ProblemCode>
 
 // ── household (mirrors the CHECK constraints in supabase/migrations/0001_init.sql) ──

@@ -5,6 +5,7 @@ import { ipAddress } from '@vercel/functions'
 import type { NextRequest } from 'next/server'
 import type { z } from 'zod'
 import type { ProblemCode } from '../core/schemas'
+import { ipKey, overLimit } from './rate-limit'
 import { createSupabase } from './supabase'
 
 // One wrapper for every route (TRD §2, API.md): rate limit → 32 KB body cap → zod → session → handler → problem+json + one log line.
@@ -19,6 +20,7 @@ const PROBLEMS: Record<ProblemCode, { status: number; title: string; fix: string
   PAYLOAD_TOO_LARGE: { status: 413, title: 'Payload too large', fix: `Send at most ${MAX_BODY_BYTES} bytes.` },
   RATE_LIMITED: { status: 429, title: 'Too many requests', fix: 'Wait retryAfter seconds, then retry.' },
   AIR_UNAVAILABLE: { status: 502, title: 'Air data unavailable', fix: 'Retry in a minute.' },
+  PLACES_UNAVAILABLE: { status: 502, title: 'Place search unavailable', fix: 'Retry in a minute.' },
   DB_UNAVAILABLE: { status: 503, title: 'Database unavailable', fix: 'Retry in a few seconds, at most 3 times.' },
   INTERNAL: { status: 500, title: 'Internal error', fix: 'Retry; if it keeps failing, report the requestId.' },
 }
@@ -43,48 +45,6 @@ function problem(err: RouteError, requestId: string): Response {
   const headers = new Headers({ 'content-type': 'application/problem+json' })
   if (err.extra.retryAfter !== undefined) headers.set('retry-after', String(err.extra.retryAfter))
   return new Response(JSON.stringify({ type, title, status, detail: err.detail, code: err.code, fix, ...err.extra, requestId }), { status, headers })
-}
-
-// ── per-IP limit: fixed 1 h window per route, per function instance (best effort) ──
-const WINDOW_MS = 3_600_000
-const MAX_KEYS = 10_000
-const windows = new Map<string, { count: number; resetAt: number }>()
-
-/** Rate-limit key: the IP, or the /64 prefix for IPv6 (one subscriber usually holds a whole /64). */
-export function ipKey(ip: string | undefined): string {
-  if (!ip) return 'local'
-  if (!ip.includes(':')) return ip
-  if (ip.includes('.')) return ip.slice(ip.lastIndexOf(':') + 1) // IPv4-mapped IPv6
-  const [head = '', tail] = ip.split('::')
-  const left = head ? head.split(':') : []
-  const right = tail ? tail.split(':') : []
-  const groups = tail === undefined ? left : [...left, ...Array<string>(8 - left.length - right.length).fill('0'), ...right]
-  return `${groups
-    .slice(0, 4)
-    .map(g => (parseInt(g, 16) || 0).toString(16))
-    .join(':')}::/64`
-}
-
-/** Counts one request; returns the seconds until the window resets when over the limit, else 0. */
-function overLimit(key: string, perHour: number, now: number): number {
-  let entry = windows.get(key)
-  if (!entry || entry.resetAt <= now) {
-    windows.delete(key)
-    if (windows.size >= MAX_KEYS) prune(now)
-    entry = { count: 0, resetAt: now + WINDOW_MS }
-    windows.set(key, entry)
-  }
-  entry.count += 1
-  return entry.count > perHour ? Math.ceil((entry.resetAt - now) / 1000) : 0
-}
-
-/** Drops expired windows; if still full, the oldest ones (a Map iterates in insertion order). */
-function prune(now: number): void {
-  for (const [key, entry] of windows) if (entry.resetAt <= now) windows.delete(key)
-  for (const key of windows.keys()) {
-    if (windows.size < MAX_KEYS) break
-    windows.delete(key)
-  }
 }
 
 // ── input ──
@@ -149,6 +109,8 @@ export interface RouteContext<I> {
   request: NextRequest
   input: I
   requestId: string
+  /** Extra fields for this request's log line: codes and numbers only, never free text. */
+  log: Record<string, string | number | boolean>
 }
 export interface AuthedContext<I> extends RouteContext<I> {
   supabase: SupabaseClient
@@ -177,6 +139,7 @@ export function withRoute(opts: Options<z.ZodType> & { auth: 'required' | 'none'
     const pending: Pending = { cookies: [], headers: {} }
     let res: Response
     let error: string | undefined
+    const log: Record<string, string | number | boolean> = {}
     try {
       if (opts.limit) {
         const wait = overLimit(`${route} ${ipKey(ipAddress(request))}`, opts.limit.perHour, Date.now())
@@ -184,7 +147,7 @@ export function withRoute(opts: Options<z.ZodType> & { auth: 'required' | 'none'
       }
       const input = await readInput(request, opts.input)
       const session = opts.auth === 'required' ? await authenticate(request, pending) : null
-      res = await handler({ request, input, requestId, ...session } as AuthedContext<never>)
+      res = await handler({ request, input, requestId, log, ...session } as AuthedContext<never>)
     } catch (err) {
       // Unexpected errors log their name and code location only: messages can carry user data.
       if (!(err instanceof RouteError)) error = err instanceof Error ? `${err.name} ${err.stack?.split('\n')[1]?.trim() ?? ''}` : 'non-error thrown'
@@ -192,7 +155,7 @@ export function withRoute(opts: Options<z.ZodType> & { auth: 'required' | 'none'
     }
     for (const { name, value, options } of pending.cookies) res.headers.append('set-cookie', serializeCookieHeader(name, value, options))
     for (const [key, value] of Object.entries(pending.headers)) res.headers.set(key, value)
-    console.log(JSON.stringify({ requestId, route, method: request.method, status: res.status, ms: Math.round(performance.now() - started), error }))
+    console.log(JSON.stringify({ ...log, requestId, route, method: request.method, status: res.status, ms: Math.round(performance.now() - started), error }))
     return res
   }
 }

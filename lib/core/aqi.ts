@@ -36,6 +36,26 @@ export function subIndex(pollutant: Pollutant, concentration: number | null | un
   return edges.length === AQI_EDGES.value.length ? AQI_CAP : SEVERE_CLAMP.value
 }
 
+/**
+ * Inverse of subIndex on the same continuous ranges: C = (I − I_lo) × (B_hi − B_lo) / (I_hi − I_lo) + B_lo.
+ * The CPCB feed publishes sub-indices, not concentrations (C-1: as concentrations, half the stations would read
+ * PM2.5 > PM10). Null for missing values and past the table (non-PM pollutants above 400, any index above 500).
+ */
+export function concentrationFromSubIndex(pollutant: Pollutant, index: number | null | undefined): number | null {
+  if (!usable(index)) return null
+  const edges = NAQI_BREAKPOINTS[pollutant].value
+  const bounds = AQI_EDGES.value
+  for (let i = 1; i < edges.length; i++) {
+    const iHi = bounds[i] ?? 0
+    if (index <= iHi) {
+      const iLo = bounds[i - 1] ?? 0
+      const bLo = edges[i - 1] ?? 0
+      return ((index - iLo) * ((edges[i] ?? 0) - bLo)) / (iHi - iLo) + bLo
+    }
+  }
+  return null
+}
+
 /** The first band whose upper bound holds `value`; past the last bound it is Severe. */
 function bandFrom(value: number, upperBounds: readonly number[]): Band {
   const i = upperBounds.findIndex(bound => value <= bound)
@@ -49,25 +69,31 @@ export const bandFromAqi = (aqi: number): Band => bandFrom(aqi, AQI_EDGES.value.
 export const bandFromPm25 = (pm25: number): Band => bandFrom(pm25, NAQI_BREAKPOINTS.pm25.value.slice(1, 6))
 
 /**
- * AQI = max of the sub-indices; the dominant pollutant is the argmax (CPCB NAQI).
- * Valid only with ≥ 3 usable pollutants including PM2.5 or PM10; otherwise `aqi: null` and the PM2.5 band.
+ * AQI from per-pollutant sub-indices (as the CPCB feed publishes them): AQI = max, dominant = argmax (CPCB NAQI).
+ * Valid only with ≥ 3 usable pollutants including PM2.5 or PM10; otherwise `aqi: null` and the band of `pm25` (µg/m³).
  */
-export function computeAqi(pollutants: Pollutants): AqiResult {
+export function aqiFromSubIndices(indices: Pollutants, pm25: number | null | undefined): AqiResult {
   const subIndices: Partial<Record<Pollutant, number>> = {}
   let dominant: Pollutant | null = null
   let max = -1
   for (const p of POLLUTANTS) {
-    const value = subIndex(p, pollutants[p])
-    if (value === null) continue
+    const value = indices[p]
+    if (!usable(value)) continue
     subIndices[p] = Math.round(value)
-    if (value > max) { max = value; dominant = p }
+    if (value > max) {
+      max = value
+      dominant = p
+    }
   }
   const count = Object.keys(subIndices).length
   const hasPm = subIndices.pm25 !== undefined || subIndices.pm10 !== undefined
   if (count < MIN_POLLUTANTS.value || !hasPm) {
-    const pm25 = pollutants.pm25
     return { aqi: null, band: usable(pm25) ? bandFromPm25(pm25) : null, dominant: null, subIndices }
   }
   const aqi = Math.round(max)
   return { aqi, band: bandFromAqi(aqi), dominant, subIndices }
 }
+
+/** AQI from concentrations (µg/m³; CO in mg/m³): each sub-index, then aqiFromSubIndices (CPCB NAQI, SCIENCE §1). */
+export const computeAqi = (pollutants: Pollutants): AqiResult =>
+  aqiFromSubIndices(Object.fromEntries(POLLUTANTS.map(p => [p, subIndex(p, pollutants[p])])), pollutants.pm25)
