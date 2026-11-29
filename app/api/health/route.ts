@@ -1,15 +1,15 @@
 import type { HealthResponse } from '@/lib/core/schemas'
-import { env } from '@/lib/env'
+import { aiStatus } from '@/lib/server/gemini'
+import { withRoute } from '@/lib/server/route'
+import { pingDb } from '@/lib/server/supabase'
 
-// Stub until AG-6, which adds withRoute (60/h), the Supabase query, the live Gemini probe and the CPCB age.
-// The env was validated on import; for now `ok` means Supabase is configured.
-export function GET() {
-  const body: HealthResponse = {
-    ok: env.supabaseConfigured,
-    version: process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ?? 'dev',
-    cpcbAgeMin: null,
-    aiAvailable: env.geminiConfigured && env.GEMINI_DAILY_CAP > 0,
-    aiReason: !env.geminiConfigured ? 'no_key' : env.GEMINI_DAILY_CAP === 0 ? 'cap' : null,
-  }
-  return Response.json(body, { status: body.ok ? 200 : 503 })
-}
+/**
+ * API.md GET /api/health: ok = env valid (lib/env throws on import otherwise) AND one Supabase query answered → else 503.
+ * CPCB age and AI state are informational only. The daily Vercel Cron calls this to keep Supabase awake.
+ */
+export const GET = withRoute({ auth: 'none', limit: { perHour: 60 } }, async () => {
+  const [ok, ai] = await Promise.all([pingDb(), aiStatus()])
+  // cpcbAgeMin: AG-7 fills it from the CPCB station index; null = no index.
+  const body: HealthResponse = { ok, version: process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ?? 'dev', cpcbAgeMin: null, ...ai }
+  return Response.json(body, { status: ok ? 200 : 503, headers: { 'cache-control': 'no-store' } })
+})
