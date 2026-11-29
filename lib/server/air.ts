@@ -44,7 +44,14 @@ function modelNow(om: OmHourly, now: Date) {
  * CPCB when the nearest station is within 50 km and fresh (≤ 3 h), else the Open-Meteo estimate; a stale station is
  * still used when Open-Meteo is down. 502 AIR_UNAVAILABLE only when neither gives a band.
  */
-export async function getAir(lat: number, lon: number, now: Date): Promise<{ air: AirResponse; source: 'cpcb' | 'open-meteo' }> {
+export interface Air {
+  air: AirResponse
+  source: 'cpcb' | 'open-meteo'
+  /** Today's adjusted hourly PM2.5 (IST hours 0–23, gaps filled with the day's mean) for the day model; flat at the station's 24-h value without a forecast. */
+  day: number[] | null
+}
+
+export async function getAir(lat: number, lon: number, now: Date): Promise<Air> {
   const [cpcb, om, weather] = await Promise.all([
     readIndex(),
     fetchAirQuality(lat, lon).catch((err: unknown) => (err instanceof UpstreamError ? err : new UpstreamError('network'))),
@@ -83,8 +90,10 @@ export async function getAir(lat: number, lon: number, now: Date): Promise<{ air
     outlook: [],
     cleanWindows: [],
     weather,
+    today: null,
     updatedAt: `${todayIst(now)}T${clockIst(now)}:00+05:30`,
   }
+  let day: number[] | null = current.pm25 === null ? null : new Array<number>(24).fill(current.pm25)
   if (model) {
     // SCIENCE §3: anchor CAMS to the station's 24-h PM2.5 (like for like), fading over ~12 h.
     const adjusted = adjustOutlook(model.pm25, usedCpcb ? scaleFactor(stationPm25 ?? null, model.pm25Mean) : 1, model.nowIndex)
@@ -95,8 +104,14 @@ export async function getAir(lat: number, lon: number, now: Date): Promise<{ air
     // Windows still ahead today; from 22:00, tomorrow's.
     const hour = hourIst(now)
     const tomorrow = hour >= WINDOW_TO
+    const today = adjusted.slice(model.nowIndex - hour, model.nowIndex - hour + 24)
+    const known = today.filter(Number.isFinite)
+    if (today.length === 24 && known.length) day = today.map(v => (Number.isFinite(v) ? v : known.reduce((a, b) => a + b, 0) / known.length))
     const dayStart = model.nowIndex - hour + (tomorrow ? 24 : 0)
     air.cleanWindows = cleanWindows(adjusted.slice(dayStart, dayStart + 24), DEFAULT_OK_LIMIT, tomorrow ? WINDOW_FROM : Math.max(WINDOW_FROM, hour), WINDOW_TO)
   }
-  return { air, source: usedCpcb ? 'cpcb' : 'open-meteo' }
+  // One rounded series for the response and the plan, so the browser What-If reproduces the plan's impacts.
+  day = day && day.map(v => Math.round(v * 10) / 10)
+  air.today = day
+  return { air, source: usedCpcb ? 'cpcb' : 'open-meteo', day }
 }

@@ -13,9 +13,9 @@ export const EnvSchema = z.object({
   NEXT_PUBLIC_SUPABASE_ANON_KEY: optional(z.string().min(20, 'must be the anon public key')),
   GEMINI_API_KEY: optional(z.string().min(10, 'must be a Google AI Studio API key')),
   GEMINI_MODEL: withDefault(
-    z.string().regex(/^[a-z0-9.-]+$/, 'must be a model id like gemini-3.8-flash')
+    z.string().regex(/^[a-z0-9.-]+$/, 'must be a model id like gemini-3.5-flash-lite')
       .refine(id => !/latest|preview|exp/.test(id), 'must be a pinned stable model id (no -latest, -preview or -exp)')
-      .default('gemini-3.8-flash'),
+      .default('gemini-3.5-flash-lite'),
   ),
   GEMINI_DAILY_CAP: withDefault(z.coerce.number({ error: 'must be a whole number ≥ 0 (0 turns AI off)' }).int('must be a whole number ≥ 0 (0 turns AI off)').min(0, 'must be a whole number ≥ 0 (0 turns AI off)').default(15)),
   DATA_GOV_IN_API_KEY: optional(z.string().min(10, 'must be a data.gov.in API key')),

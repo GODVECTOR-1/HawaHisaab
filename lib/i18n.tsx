@@ -1,6 +1,6 @@
 'use client'
 
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import en from '@/messages/en.json'
 import hi from '@/messages/hi.json'
 
@@ -11,18 +11,20 @@ const LanguageContext = createContext<LanguageContextValue | null>(null)
 const dictionaries: Record<Language, Messages> = { en, hi: hi as Messages }
 
 export function LanguageProvider({ children, initialLang = 'en' }: { children: ReactNode; initialLang?: Language }) {
-  const [lang, setLang] = useState<Language>(initialLang)
-  // The choice (until AG-12a uses the saved household's lang) is a cookie (one year) that app/layout.tsx reads, so server and browser agree on the first render.
+  const [lang, setLangState] = useState<Language>(initialLang)
+  // The choice is a cookie (one year) that app/layout.tsx reads, so server and browser agree on the first render.
+  // In the app, lib/app-data.tsx sets it from the saved household and saves changes back to it.
   useEffect(() => { document.documentElement.lang = lang }, [lang])
+  const setLang = useCallback((next: Language) => { document.cookie = `hh-lang=${next}; path=/; max-age=31536000; samesite=lax`; setLangState(next) }, [])
   const value = useMemo<LanguageContextValue>(() => ({
     lang,
-    setLang: (next: Language) => { document.cookie = `hh-lang=${next}; path=/; max-age=31536000; samesite=lax`; setLang(next) },
+    setLang,
     t: (key, vars = {}) => {
       const text = key.split('.').reduce<unknown>((node, part) => (node as Record<string, unknown> | undefined)?.[part], dictionaries[lang])
       if (typeof text !== 'string') return key
       return Object.entries(vars).reduce((result, [name, value]) => result.replaceAll(`{${name}}`, String(value)), text)
     },
-  }), [lang])
+  }), [lang, setLang])
   return <LanguageContext.Provider value={value}>{children}</LanguageContext.Provider>
 }
 

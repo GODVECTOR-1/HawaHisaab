@@ -34,7 +34,7 @@
     "title": "The air around you",
     "area": "ANAND VIHAR · DELHI",
     "designNote": "The sky clears when you act",
-    "hours": "24-hour AQI · CPCB",
+    "hours": "24-hour AQI",
     "updated": "Updated {time}",
     "updatedTime": "3:05 pm",
     "observedTime": "3:00 pm",
@@ -99,7 +99,9 @@
     "planWritten": "Written {time} for AQI {aqi}",
     "fallbackReason": "This plan uses a quick rules-based fallback.",
     "light": "Light",
-    "dark": "Dark"
+    "dark": "Dark",
+    "offline": "You seem to be offline. Check the connection and try again.",
+    "genericError": "Something went wrong. Please try again."
   },
   "welcome": {
     "subline": "Turn air-quality readings into practical daily choices for everyone at home.",
@@ -250,7 +252,8 @@
     },
     "searching": "Searching…",
     "editMember": "Edit {name}",
-    "removeNamed": "Remove {name}"
+    "removeNamed": "Remove {name}",
+    "saveChanges": "Save changes"
   },
   "today": {
     "noAir": "Air data is unavailable right now",
@@ -259,7 +262,7 @@
     "loadingAir": "Loading air quality",
     "moves": "Moves for each member",
     "familyRings": "Family exposure estimates",
-    "writing": "Writing today’s plan for Riya, Aarav…",
+    "writing": "Writing today’s plan for {names}…",
     "cached": "Written 9:40 am for AQI 312",
     "cigarettes": "Estimated cigarettes today",
     "saved": "saved",
@@ -277,7 +280,9 @@
     "budget": "air budget",
     "bestMove": "Best single move",
     "budgetLink": "{name}’s air budget",
-    "safeIn": "safe in ~{minutes} min"
+    "safeIn": "safe in ~{minutes} min",
+    "ventilateYes": "Ventilate now? Yes: outside air is cleaner",
+    "defaultHome": "Using a default home"
   },
   "home": {
     "eyebrow": "Your indoor air",
@@ -310,7 +315,13 @@
       "moppingBody": "Damp cleaning can reduce settled dust.",
       "incense": "Skip incense",
       "incenseBody": "Avoid adding smoke indoors when air is poor."
-    }
+    },
+    "loading": "Checking your rooms…",
+    "notToday": "Won't reach a safe level today",
+    "safeNow": "Safe now",
+    "safeIn": "Safe in ~{minutes} min",
+    "yes": "Yes",
+    "no": "No"
   },
   "ask": {
     "eyebrow": "Air-quality guide",
@@ -331,7 +342,8 @@
     "refuseDiagnosis": "I can share general air-quality guidance, but I cannot diagnose symptoms or recommend treatment. For health concerns, please see a doctor.",
     "windowAnswer": "Outside air is dirtier than inside right now, so keep windows closed for now. Check again during the cleaner afternoon window.",
     "walkAnswer": "Dadi’s morning walk overlaps with higher pollution. Consider an indoor walk or a shorter outing during the cleaner window.",
-    "playAnswer": "At 5 pm the air may still be poor. Consider shorter indoor play, then recheck the forecast before heading out."
+    "playAnswer": "At 5 pm the air may still be poor. Consider shorter indoor play, then recheck the forecast before heading out.",
+    "failed": "I couldn’t get an answer just now. Please try again."
   },
   "settings": {
     "eyebrow": "Personalise your household",
@@ -396,7 +408,8 @@
     "resultSr": "Today’s estimate: {to} cigarettes, was {from}.",
     "apply": "Apply to my routine",
     "saved": "Saved",
-    "savedSr": "Saved to {name}’s routine"
+    "savedSr": "Saved to {name}’s routine",
+    "saveError": "Could not save. Try again."
   },
   "weather": {
     "clear": "Clear",
@@ -407,5 +420,13 @@
     "rain": "Rain",
     "storm": "Thunderstorm",
     "snow": "Snow"
+  },
+  "share": {
+    "air": "Air today: AQI {aqi} ({band}) · {source}, {time}",
+    "airNoAqi": "Air today: {band} · {source}, {time}",
+    "via": "Plan your family’s cleaner-air day: {url}",
+    "copied": "Copied. Paste it anywhere to share.",
+    "copyTitle": "Copy to share",
+    "copyHelp": "Select the text and copy it."
   }
 }

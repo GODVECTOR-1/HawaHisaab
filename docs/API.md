@@ -125,6 +125,7 @@ interface Impact {
   outlook: { time: string; pm25: number; band: Band }[];   // hourly, adjusted (SCIENCE §3)
   cleanWindows: { start: string; end: string; meanPm25: number; leastBad: boolean }[];
   weather: Weather | null;       // null if Open-Meteo weather failed; never fails the request
+  today: number[] | null;        // today's adjusted hourly PM2.5, IST 00–23 (24 values; the series the plan used); null without PM2.5 data
   updatedAt: string;
 }
 ```

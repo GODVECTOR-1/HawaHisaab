@@ -1,8 +1,10 @@
-// New code (engine, server, routes, scripts, tests) is held to noUncheckedIndexedAccess now.
-// ponytail: v0 screens and their mocks join when AG-12a deletes the mocks; then move the flag into tsconfig.json and delete this file.
+// noUncheckedIndexedAccess for lib/ (engine, server, client data), API routes, scripts and tests. Pages are left out
+// only because they import the WebGL/visual components (CloudSky, SoftAurora, Watercolor, JellyRadio, SkyGradient:
+// about 60 array reads in shader and animation code), and tsc checks every imported file.
+// ponytail: fix those when someone next edits them; then move the flag into tsconfig.json and delete this file.
 {
   "extends": "./tsconfig.json",
   "compilerOptions": { "noUncheckedIndexedAccess": true },
-  "include": ["next-env.d.ts", "*.ts", "*.mts", "lib/core/**/*.ts", "lib/server/**/*.ts", "lib/env.ts", "app/api/**/*.ts", "scripts/**/*.ts", "test/**/*.ts"],
+  "include": ["next-env.d.ts", "*.ts", "*.mts", "lib/**/*.ts", "lib/**/*.tsx", "app/api/**/*.ts", "app/manifest.ts", "scripts/**/*.ts", "test/**/*.ts"],
   "exclude": ["node_modules"]
 }

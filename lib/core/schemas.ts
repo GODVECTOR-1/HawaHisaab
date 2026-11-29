@@ -115,6 +115,8 @@ export const AirResponse = z.object({
   outlook: z.array(z.object({ time: z.string(), pm25: z.number(), band: Band })),
   cleanWindows: z.array(z.object({ start: z.string(), end: z.string(), meanPm25: z.number(), leastBad: z.boolean() })),
   weather: Weather.nullable(),
+  /** Today's adjusted hourly PM2.5, IST hours 0–23: the series the plan's impacts used, so the browser What-If matches them. */
+  today: z.array(z.number()).length(24).nullable(),
   updatedAt: z.string(),
 })
 export type AirResponse = z.infer<typeof AirResponse>

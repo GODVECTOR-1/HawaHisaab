@@ -4,27 +4,32 @@ import { useState, useSyncExternalStore } from 'react'
 import { Tabs } from '@base-ui/react/tabs'
 import { ArrowRight, ChevronDown, CircleCheck, CircleX, Clock, FlaskConical, House } from 'lucide-react'
 import { ImpactChip, PlanStatusChip } from '@/components/hh'
+import { memberOf, useAppData } from '@/lib/app-data'
+import { formatClock, slotOf } from '@/lib/core/time'
 import { useLanguage } from '@/lib/i18n'
-import { memberById, planResponse } from '@/lib/household'
+import { timeLabel } from '@/lib/ui-format'
 
 type Slot = 'morning' | 'afternoon' | 'evening'
 const slots: Slot[] = ['morning', 'afternoon', 'evening']
-const slotNow = (): Slot => { const hour = new Date().getHours(); return hour < 12 ? 'morning' : hour < 17 ? 'afternoon' : 'evening' }
+const slotNow = (): Slot => slotOf(new Date()) // IST, whatever the phone's time zone
 const noSubscribe = () => () => {}
 
 export default function FamilyPage() {
-  const { t } = useLanguage()
+  const { t, lang } = useLanguage()
+  const { household, plan: planResponse, planPending, retryPlan } = useAppData()
+  const memberById = (id: string) => memberOf(household, id)
   const [toggled, setToggled] = useState<Record<string, boolean>>({})
   // The clock is read on the client only (null while server-rendering): the server renders in UTC, the phone is in IST.
   const current = useSyncExternalStore(noSubscribe, slotNow, () => null)
+  if (!planResponse) return <div className="mx-auto max-w-5xl space-y-4 pt-2" role="status" aria-label={t('today.writing', { names: '' })}><div className="h-24 animate-pulse rounded-3xl bg-ink/10" /><div className="h-64 animate-pulse rounded-3xl bg-ink/10" /></div>
   return <div className="mx-auto max-w-5xl space-y-6 pt-2">
     <header className="sky-text">
       <h1 className="text-3xl font-extrabold tracking-tight">{t('family.title')}</h1>
       <p className="mt-2 max-w-2xl text-sm text-ink/65 dark:text-white/65">{planResponse.headline}</p>
-      <div className="mt-3"><PlanStatusChip generatedBy="rules" fallbackReason={null} aiAvailable generatedAt={planResponse.generatedAt} aqiAtGeneration={planResponse.air.aqi} pending={false} /></div>
+      <div className="mt-3"><PlanStatusChip generatedBy={planResponse.cached ? 'cache' : planResponse.generatedBy === 'gemini' ? 'ai' : 'rules'} fallbackReason={planResponse.fallbackReason} aiAvailable={planResponse.aiAvailable} generatedAt={timeLabel(planResponse.generatedAt, lang)} aqiAtGeneration={planResponse.air.aqi} pending={planPending} onRetry={retryPlan} /></div>
     </header>
 
-    <Tabs.Root defaultValue={planResponse.members[0].memberId}>
+    <Tabs.Root defaultValue={planResponse.members[0]?.memberId}>
       <Tabs.List aria-label={t('family.members')} className="flex gap-2 overflow-x-auto p-1">
         {planResponse.members.map(({ memberId }) => { const person = memberById(memberId); if (!person) return null; return <Tabs.Tab key={memberId} value={memberId} className="glass-soft inline-flex min-h-12 shrink-0 items-center gap-2 rounded-full px-4 text-sm font-extrabold transition-colors hover:border-clean/60 data-[active]:border-ink data-[active]:bg-ink data-[active]:text-paper dark:data-[active]:bg-paper dark:data-[active]:text-ink"><span className="text-lg" aria-hidden="true">{person.avatar}</span>{person.nickname}</Tabs.Tab> })}
       </Tabs.List>
@@ -42,7 +47,7 @@ export default function FamilyPage() {
             {items.map((item, index) => { const Icon = item.kind === 'do' ? CircleCheck : CircleX; return <li key={item.actionId} className="rise-in rounded-2xl bg-ink/[.03] p-4 dark:bg-white/5" style={{ animationDelay: `${index * 70}ms` }}>
               <p className={`inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wide ${item.kind === 'do' ? 'text-good-delta' : 'text-ember'}`}><Icon size={15} aria-hidden="true" />{t(`family.${item.kind}`)}</p>
               <p className="mt-1 font-bold leading-snug">{item.text}</p>
-              {item.when && <p className="mt-2 inline-flex items-center gap-1 rounded-full bg-paper px-2.5 py-1 text-xs font-bold dark:bg-night"><Clock size={12} aria-hidden="true" />{item.when.start}–{item.when.end}</p>}
+              {item.when && <p className="mt-2 inline-flex items-center gap-1 rounded-full bg-paper px-2.5 py-1 text-xs font-bold dark:bg-night"><Clock size={12} aria-hidden="true" />{formatClock(item.when.start, lang)}–{formatClock(item.when.end, lang)}</p>}
               <div className="mt-2"><ImpactChip impact={item.impact} /></div>
               <div className="mt-3 flex flex-wrap items-start justify-between gap-x-3 border-t border-ink/5 pt-1 dark:border-white/5">
                 <details className="group min-w-0 flex-1"><summary className="flex min-h-11 cursor-pointer list-none items-center gap-1 text-sm font-bold text-clean-deep">{t('family.why')}<ChevronDown size={14} aria-hidden="true" className="transition group-open:rotate-180" /></summary><p className="pb-2 text-[13px] leading-5 text-ink/65 dark:text-white/60">{item.why}</p></details>

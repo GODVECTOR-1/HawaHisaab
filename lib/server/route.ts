@@ -150,7 +150,13 @@ export function withRoute(opts: Options<z.ZodType> & { auth: 'required' | 'none'
       res = await handler({ request, input, requestId, log, ...session } as AuthedContext<never>)
     } catch (err) {
       // Unexpected errors log their name and code location only: messages can carry user data.
-      if (!(err instanceof RouteError)) error = err instanceof Error ? `${err.name} ${err.stack?.split('\n')[1]?.trim() ?? ''}` : 'non-error thrown'
+      // The first "at" frame: a multi-line message must not push the code location out of the log.
+      const frame = (e: Error) =>
+        e.stack
+          ?.split('\n')
+          .find(line => line.trimStart().startsWith('at '))
+          ?.trim() ?? ''
+      if (!(err instanceof RouteError)) error = err instanceof Error ? `${err.name} ${frame(err)}` : 'non-error thrown'
       res = problem(err instanceof RouteError ? err : new RouteError('INTERNAL', 'Something went wrong on our side.'), requestId)
     }
     for (const { name, value, options } of pending.cookies) res.headers.append('set-cookie', serializeCookieHeader(name, value, options))

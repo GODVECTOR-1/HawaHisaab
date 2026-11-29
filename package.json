@@ -14,11 +14,12 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "format": "prettier --write .",
-    "eval:ai": "tsx scripts/eval-ai.ts",
+    "eval:ai": "tsx --conditions=react-server scripts/eval-ai.ts",
     "check:rls": "tsx scripts/rls-check.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.5.0",
+    "@google/genai": "3.6.1",
     "@supabase/ssr": "0.12.7",
     "@supabase/supabase-js": "2.119.2",
     "@vercel/analytics": "1.6.1",

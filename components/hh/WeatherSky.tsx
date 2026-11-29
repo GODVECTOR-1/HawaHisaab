@@ -1,6 +1,6 @@
 'use client'
 import { useEffect, useState } from 'react'
-import type { Band } from '@/lib/types'
+import type { Band } from '@/lib/core/schemas'
 import { skyLook, type Condition } from '@/lib/weather'
 import { CloudSky } from './CloudSky'
 import { Precipitation } from './Precipitation'

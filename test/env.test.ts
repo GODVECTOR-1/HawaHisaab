@@ -10,7 +10,7 @@ describe('env', () => {
 
   it('runs with nothing set: secrets off, non-secrets defaulted', () => {
     const env = parseEnv({ GEMINI_API_KEY: '', GEMINI_DAILY_CAP: '' })
-    expect(env).toMatchObject({ GEMINI_MODEL: 'gemini-3.8-flash', GEMINI_DAILY_CAP: 15, CPCB_RESOURCE_ID: '3b01bcb8-0b14-4abf-b6f2-c1bfd384ba69' })
+    expect(env).toMatchObject({ GEMINI_MODEL: 'gemini-3.5-flash-lite', GEMINI_DAILY_CAP: 15, CPCB_RESOURCE_ID: '3b01bcb8-0b14-4abf-b6f2-c1bfd384ba69' })
     expect(env).toMatchObject({ supabaseConfigured: false, geminiConfigured: false, cpcbConfigured: false, e2eStubs: false })
   })
 

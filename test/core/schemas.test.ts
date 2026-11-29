@@ -1,25 +1,11 @@
 import { describe, expect, expectTypeOf, it } from 'vitest'
 import type { z } from 'zod'
 import * as S from '../../lib/core/schemas'
-import type * as V0 from '../../lib/types'
 import { exampleFamily } from './fixtures'
 
-describe('inferred types equal v0 lib/types.ts', () => {
-  it('matches every shared type (checked by tsc)', () => {
-    expectTypeOf<S.Band>().toEqualTypeOf<V0.Band>()
-    expectTypeOf<S.Lang>().toEqualTypeOf<V0.Lang>()
-    expectTypeOf<S.FallbackReason>().toEqualTypeOf<V0.FallbackReason>()
-    expectTypeOf<S.SourceInfo>().toEqualTypeOf<V0.SourceInfo>()
-    expectTypeOf<S.Weather>().toEqualTypeOf<V0.Weather>()
-    expectTypeOf<S.AirResponse>().toEqualTypeOf<V0.AirResponse>()
-    expectTypeOf<S.Impact>().toEqualTypeOf<V0.Impact>()
-    expectTypeOf<S.PlanItem>().toEqualTypeOf<V0.PlanItem>()
-    expectTypeOf<S.PlanResponse>().toEqualTypeOf<V0.PlanResponse>()
-    expectTypeOf<S.MemberDraft>().toEqualTypeOf<V0.MemberDraft>()
-    expectTypeOf<S.RoomDraft>().toEqualTypeOf<V0.RoomDraft>()
-    expectTypeOf<S.HouseholdDraft>().toEqualTypeOf<V0.HouseholdDraft>()
-    // The schema narrows Problem.code from string to the ProblemCode enum.
-    expectTypeOf<S.Problem>().toExtend<V0.Problem>()
+// lib/types.ts (v0) is gone: every screen now imports lib/core/schemas types directly (AG-12a).
+describe('Problem', () => {
+  it('narrows code to the ProblemCode enum', () => {
     expectTypeOf<z.infer<typeof S.Problem>['code']>().toEqualTypeOf<S.ProblemCode>()
   })
 })

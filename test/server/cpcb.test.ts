@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import { nearest, type Station } from '../../lib/server/cpcb'
 
-const at = (name: string, lat: number, sub: Station['sub']): Station => ({ name, city: 'Bengaluru', lat, lon: 77.59, observedAt: '2026-11-29T11:00:00+05:30', sub })
+const at = (name: string, lat: number, sub: Station['sub']): Station => ({
+  name,
+  city: 'Bengaluru',
+  lat,
+  lon: 77.59,
+  observedAt: '2026-11-29T11:00:00+05:30',
+  sub,
+})
 
 describe('nearest', () => {
   // Live case (29 Nov): Bengaluru's closest station (City Railway Station, 2.7 km) reported one pollutant and no PM,

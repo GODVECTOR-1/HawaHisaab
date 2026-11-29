@@ -1,4 +1,4 @@
-import type { Band } from './types'
+import type { Band } from './core/schemas'
 
 /** Sky condition from Open-Meteo's WMO `weather_code`. */
 export type Condition = 'clear' | 'partly' | 'overcast' | 'fog' | 'drizzle' | 'rain' | 'storm' | 'snow'
@@ -59,7 +59,7 @@ const rgb = (hex: string) => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16
 /** Mixes two #RRGGBB colours (an alpha suffix on `a` is kept). */
 export function mix(a: string, b: string, t: number) {
   const [x, y] = [rgb(a), rgb(b)]
-  return '#' + x.map((v, i) => Math.round(v + (y[i] - v) * Math.min(1, t)).toString(16).padStart(2, '0')).join('') + a.slice(7)
+  return '#' + x.map((v, i) => Math.round(v + ((y[i] ?? v) - v) * Math.min(1, t)).toString(16).padStart(2, '0')).join('') + a.slice(7)
 }
 
 /** The sky to draw for this weather and this air. */

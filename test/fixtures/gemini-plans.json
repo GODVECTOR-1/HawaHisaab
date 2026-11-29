@@ -1,0 +1,1010 @@
+[
+  {
+    "case": "example family, Delhi",
+    "lang": "en",
+    "input": {
+      "lang": "en",
+      "today": "2026-11-29",
+      "air": {
+        "band": "very_poor",
+        "source": "Open-Meteo (CAMS)",
+        "observedAt": "2026-11-29T16:00:00+05:30"
+      },
+      "cleanWindows": [
+        {
+          "start": "16:00",
+          "end": "18:00",
+          "leastBad": true
+        }
+      ],
+      "worstHours": [
+        "20:00-24:00"
+      ],
+      "members": [
+        {
+          "key": "m1",
+          "nickname": "Riya",
+          "ageGroup": "18_59",
+          "conditions": [],
+          "sensitivity": 1,
+          "routine": {
+            "commute": "auto",
+            "commuteStart": "08:30",
+            "activity": "none",
+            "activityStart": null,
+            "daytime": "office"
+          },
+          "candidateActions": [
+            {
+              "id": "purifier_bedroom_night",
+              "area": "indoor",
+              "label": "Run the purifier in Bedroom 21:00-07:00"
+            },
+            {
+              "id": "commute_ac_car",
+              "area": "routine",
+              "label": "Take a car with AC on recirculation instead of the auto for the 08:30 commute"
+            },
+            {
+              "id": "mask_n95_commute",
+              "area": "routine",
+              "label": "Wear a well-fitted N95 on the commute"
+            },
+            {
+              "id": "ventilate_in_window",
+              "area": "indoor",
+              "label": "Air the home for 30 minutes at 16:00 and keep windows shut otherwise"
+            },
+            {
+              "id": "commute_metro",
+              "area": "routine",
+              "label": "Take the metro instead of the auto for the 08:30 commute"
+            }
+          ]
+        },
+        {
+          "key": "m2",
+          "nickname": "Aarav",
+          "ageGroup": "5_12",
+          "conditions": [],
+          "sensitivity": 1.4,
+          "routine": {
+            "commute": "none",
+            "commuteStart": null,
+            "activity": "play",
+            "activityStart": "17:00",
+            "daytime": "school"
+          },
+          "candidateActions": [
+            {
+              "id": "purifier_bedroom_night",
+              "area": "indoor",
+              "label": "Run the purifier in Bedroom 21:00-07:00"
+            },
+            {
+              "id": "ventilate_in_window",
+              "area": "indoor",
+              "label": "Air the home for 30 minutes at 16:00 and keep windows shut otherwise"
+            },
+            {
+              "id": "outdoor_to_indoor",
+              "area": "routine",
+              "label": "Do the 17:00 outdoor play indoors today"
+            }
+          ]
+        },
+        {
+          "key": "m3",
+          "nickname": "Dadi",
+          "ageGroup": "60_plus",
+          "conditions": [
+            "asthma_copd"
+          ],
+          "sensitivity": 1.9,
+          "routine": {
+            "commute": "none",
+            "commuteStart": null,
+            "activity": "walk",
+            "activityStart": "06:30",
+            "daytime": "home"
+          },
+          "candidateActions": [
+            {
+              "id": "ventilate_in_window",
+              "area": "indoor",
+              "label": "Air the home for 30 minutes at 16:00 and keep windows shut otherwise"
+            },
+            {
+              "id": "outdoor_to_indoor",
+              "area": "routine",
+              "label": "Do the 06:30 walk indoors today"
+            },
+            {
+              "id": "outdoor_to_window",
+              "area": "routine",
+              "label": "Move the 06:30 walk to 16:00-18:00"
+            }
+          ]
+        },
+        {
+          "key": "m4",
+          "nickname": "Kabir",
+          "ageGroup": "13_17",
+          "conditions": [],
+          "sensitivity": 1.1,
+          "routine": {
+            "commute": "none",
+            "commuteStart": null,
+            "activity": "sports",
+            "activityStart": "16:00",
+            "daytime": "school"
+          },
+          "candidateActions": [
+            {
+              "id": "purifier_bedroom_night",
+              "area": "indoor",
+              "label": "Run the purifier in Bedroom 21:00-07:00"
+            },
+            {
+              "id": "ventilate_in_window",
+              "area": "indoor",
+              "label": "Air the home for 30 minutes at 16:00 and keep windows shut otherwise"
+            },
+            {
+              "id": "outdoor_to_indoor",
+              "area": "routine",
+              "label": "Do the 16:00 sports indoors today"
+            }
+          ]
+        }
+      ],
+      "householdActions": [
+        {
+          "id": "wet_mop",
+          "area": "indoor",
+          "label": "Wet-mop floors instead of sweeping"
+        },
+        {
+          "id": "no_incense",
+          "area": "indoor",
+          "label": "Skip incense this week"
+        }
+      ]
+    },
+    "raw": [],
+    "valid": false
+  },
+  {
+    "case": "example family, Delhi",
+    "lang": "hi",
+    "input": {
+      "lang": "hi",
+      "today": "2026-11-29",
+      "air": {
+        "band": "very_poor",
+        "source": "Open-Meteo (CAMS)",
+        "observedAt": "2026-11-29T16:00:00+05:30"
+      },
+      "cleanWindows": [
+        {
+          "start": "16:00",
+          "end": "18:00",
+          "leastBad": true
+        }
+      ],
+      "worstHours": [
+        "20:00-24:00"
+      ],
+      "members": [
+        {
+          "key": "m1",
+          "nickname": "Riya",
+          "ageGroup": "18_59",
+          "conditions": [],
+          "sensitivity": 1,
+          "routine": {
+            "commute": "auto",
+            "commuteStart": "08:30",
+            "activity": "none",
+            "activityStart": null,
+            "daytime": "office"
+          },
+          "candidateActions": [
+            {
+              "id": "purifier_bedroom_night",
+              "area": "indoor",
+              "label": "Run the purifier in Bedroom 21:00-07:00"
+            },
+            {
+              "id": "commute_ac_car",
+              "area": "routine",
+              "label": "Take a car with AC on recirculation instead of the auto for the 08:30 commute"
+            },
+            {
+              "id": "mask_n95_commute",
+              "area": "routine",
+              "label": "Wear a well-fitted N95 on the commute"
+            },
+            {
+              "id": "ventilate_in_window",
+              "area": "indoor",
+              "label": "Air the home for 30 minutes at 16:00 and keep windows shut otherwise"
+            },
+            {
+              "id": "commute_metro",
+              "area": "routine",
+              "label": "Take the metro instead of the auto for the 08:30 commute"
+            }
+          ]
+        },
+        {
+          "key": "m2",
+          "nickname": "Aarav",
+          "ageGroup": "5_12",
+          "conditions": [],
+          "sensitivity": 1.4,
+          "routine": {
+            "commute": "none",
+            "commuteStart": null,
+            "activity": "play",
+            "activityStart": "17:00",
+            "daytime": "school"
+          },
+          "candidateActions": [
+            {
+              "id": "purifier_bedroom_night",
+              "area": "indoor",
+              "label": "Run the purifier in Bedroom 21:00-07:00"
+            },
+            {
+              "id": "ventilate_in_window",
+              "area": "indoor",
+              "label": "Air the home for 30 minutes at 16:00 and keep windows shut otherwise"
+            },
+            {
+              "id": "outdoor_to_indoor",
+              "area": "routine",
+              "label": "Do the 17:00 outdoor play indoors today"
+            }
+          ]
+        },
+        {
+          "key": "m3",
+          "nickname": "Dadi",
+          "ageGroup": "60_plus",
+          "conditions": [
+            "asthma_copd"
+          ],
+          "sensitivity": 1.9,
+          "routine": {
+            "commute": "none",
+            "commuteStart": null,
+            "activity": "walk",
+            "activityStart": "06:30",
+            "daytime": "home"
+          },
+          "candidateActions": [
+            {
+              "id": "ventilate_in_window",
+              "area": "indoor",
+              "label": "Air the home for 30 minutes at 16:00 and keep windows shut otherwise"
+            },
+            {
+              "id": "outdoor_to_indoor",
+              "area": "routine",
+              "label": "Do the 06:30 walk indoors today"
+            },
+            {
+              "id": "outdoor_to_window",
+              "area": "routine",
+              "label": "Move the 06:30 walk to 16:00-18:00"
+            }
+          ]
+        },
+        {
+          "key": "m4",
+          "nickname": "Kabir",
+          "ageGroup": "13_17",
+          "conditions": [],
+          "sensitivity": 1.1,
+          "routine": {
+            "commute": "none",
+            "commuteStart": null,
+            "activity": "sports",
+            "activityStart": "16:00",
+            "daytime": "school"
+          },
+          "candidateActions": [
+            {
+              "id": "purifier_bedroom_night",
+              "area": "indoor",
+              "label": "Run the purifier in Bedroom 21:00-07:00"
+            },
+            {
+              "id": "ventilate_in_window",
+              "area": "indoor",
+              "label": "Air the home for 30 minutes at 16:00 and keep windows shut otherwise"
+            },
+            {
+              "id": "outdoor_to_indoor",
+              "area": "routine",
+              "label": "Do the 16:00 sports indoors today"
+            }
+          ]
+        }
+      ],
+      "householdActions": [
+        {
+          "id": "wet_mop",
+          "area": "indoor",
+          "label": "Wet-mop floors instead of sweeping"
+        },
+        {
+          "id": "no_incense",
+          "area": "indoor",
+          "label": "Skip incense this week"
+        }
+      ]
+    },
+    "raw": [
+      {
+        "headline": "आज हवा की गुणवत्ता ठीक नहीं है, इसलिए घर के सभी सदस्यों के लिए कुछ आसान उपाय।",
+        "members": [
+          {
+            "key": "m1",
+            "summary": "रिया के लिए सुबह के सफर और रात की नींद के लिए आसान बदलाव।",
+            "slots": [
+              {
+                "slot": "morning",
+                "items": [
+                  {
+                    "actionId": "mask_n95_commute",
+                    "kind": "do",
+                    "text": "सुबह के सफर पर एन95 मास्क पहनें।",
+                    "why": "यह 08:30 बजे ऑटो के सफर में पीएम2.5 से सुरक्षा देता है।"
+                  }
+                ]
+              },
+              {
+                "slot": "evening",
+                "items": [
+                  {
+                    "actionId": "ventilate_in_window",
+                    "kind": "do",
+                    "text": "शाम को 16:00 बजे घर की हवा बदलें।",
+                    "why": "इस समय खिड़की खोलना सबसे सुरक्षित है।"
+                  }
+                ]
+              },
+              {
+                "slot": "afternoon",
+                "items": [
+                  {
+                    "actionId": "purifier_bedroom_night",
+                    "kind": "do",
+                    "text": "रात में बेडरूम में प्यूरीफायर चलाएं।",
+                    "why": "यह सोते समय साफ हवा देता है।"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "key": "m2",
+            "summary": "आराव के लिए शाम के खेल को घर के अंदर रखना बेहतर है।",
+            "slots": [
+              {
+                "slot": "evening",
+                "items": [
+                  {
+                    "actionId": "outdoor_to_indoor",
+                    "kind": "do",
+                    "text": "17:00 बजे खेलकूद घर के अंदर ही करें।",
+                    "why": "यह बच्चों को बाहर की खराब हवा से बचाता है।"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "key": "m3",
+            "summary": "दादी के लिए सुबह की सैर को सुरक्षित समय पर ले जाना।",
+            "slots": [
+              {
+                "slot": "morning",
+                "items": [
+                  {
+                    "actionId": "outdoor_to_window",
+                    "kind": "do",
+                    "text": "सुबह की सैर 16:00-18:00 के बीच करें।",
+                    "why": "अस्थमा के कारण आपको सुबह की ठंडी और भारी हवा से बचना चाहिए।"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "key": "m4",
+            "summary": "कबीर के लिए शाम के खेल घर के अंदर रखना सही रहेगा।",
+            "slots": [
+              {
+                "slot": "evening",
+                "items": [
+                  {
+                    "actionId": "outdoor_to_indoor",
+                    "kind": "do",
+                    "text": "16:00 बजे का खेल सत्र घर के अंदर रखें।",
+                    "why": "यह युवा फेफड़ों को शाम के समय सुरक्षित रखता है।"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "household": [
+          {
+            "actionId": "wet_mop",
+            "text": "झाड़ू की जगह गीले पोछे का इस्तेमाल करें।",
+            "why": "यह घर की धूल और पीएम2.5 को हवा में उड़ने से रोकता है।"
+          }
+        ]
+      }
+    ],
+    "valid": true
+  },
+  {
+    "case": "single commuter, Mumbai",
+    "lang": "en",
+    "input": {
+      "lang": "en",
+      "today": "2026-11-29",
+      "air": {
+        "band": "satisfactory",
+        "source": "Open-Meteo (CAMS)",
+        "observedAt": "2026-11-29T16:00:00+05:30"
+      },
+      "cleanWindows": [
+        {
+          "start": "16:00",
+          "end": "22:00",
+          "leastBad": false
+        }
+      ],
+      "worstHours": [
+        "13:00-16:00",
+        "23:00-24:00"
+      ],
+      "members": [
+        {
+          "key": "m1",
+          "nickname": "Arjun",
+          "ageGroup": "18_59",
+          "conditions": [],
+          "sensitivity": 1,
+          "routine": {
+            "commute": "two_wheeler",
+            "commuteStart": "09:00",
+            "activity": "none",
+            "activityStart": null,
+            "daytime": "office"
+          },
+          "candidateActions": [
+            {
+              "id": "commute_ac_car",
+              "area": "routine",
+              "label": "Take a car with AC on recirculation instead of the two-wheeler for the 09:00 commute"
+            },
+            {
+              "id": "mask_n95_commute",
+              "area": "routine",
+              "label": "Wear a well-fitted N95 on the commute"
+            },
+            {
+              "id": "commute_metro",
+              "area": "routine",
+              "label": "Take the metro instead of the two-wheeler for the 09:00 commute"
+            },
+            {
+              "id": "combine_trips",
+              "area": "sustainable",
+              "label": "Combine errands into one trip"
+            }
+          ]
+        }
+      ],
+      "householdActions": [
+        {
+          "id": "wet_mop",
+          "area": "indoor",
+          "label": "Wet-mop floors instead of sweeping"
+        },
+        {
+          "id": "no_mosquito_coil",
+          "area": "indoor",
+          "label": "Use a net or a plug-in instead of a mosquito coil"
+        }
+      ]
+    },
+    "raw": [
+      {
+        "headline": "A calm day ahead; small routines will keep your air fresh and clean.",
+        "members": [
+          {
+            "key": "m1",
+            "summary": "Keep your morning commute protected and plan your errands thoughtfully.",
+            "slots": [
+              {
+                "slot": "morning",
+                "items": [
+                  {
+                    "actionId": "commute_metro",
+                    "kind": "do",
+                    "text": "Take the metro instead of the two-wheeler for the 09:00 commute",
+                    "why": "It keeps you away from heavy morning traffic dust."
+                  },
+                  {
+                    "actionId": "mask_n95_commute",
+                    "kind": "do",
+                    "text": "Wear a well-fitted N95 on the commute",
+                    "why": "It provides an extra layer of protection during travel."
+                  }
+                ]
+              },
+              {
+                "slot": "afternoon",
+                "items": [
+                  {
+                    "actionId": "combine_trips",
+                    "kind": "do",
+                    "text": "Combine errands into one trip",
+                    "why": "It reduces extra travel time and exposure outside."
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "household": []
+      }
+    ],
+    "valid": true
+  },
+  {
+    "case": "single commuter, Mumbai",
+    "lang": "hi",
+    "input": {
+      "lang": "hi",
+      "today": "2026-11-29",
+      "air": {
+        "band": "satisfactory",
+        "source": "Open-Meteo (CAMS)",
+        "observedAt": "2026-11-29T16:00:00+05:30"
+      },
+      "cleanWindows": [
+        {
+          "start": "16:00",
+          "end": "22:00",
+          "leastBad": false
+        }
+      ],
+      "worstHours": [
+        "13:00-16:00",
+        "23:00-24:00"
+      ],
+      "members": [
+        {
+          "key": "m1",
+          "nickname": "Arjun",
+          "ageGroup": "18_59",
+          "conditions": [],
+          "sensitivity": 1,
+          "routine": {
+            "commute": "two_wheeler",
+            "commuteStart": "09:00",
+            "activity": "none",
+            "activityStart": null,
+            "daytime": "office"
+          },
+          "candidateActions": [
+            {
+              "id": "commute_ac_car",
+              "area": "routine",
+              "label": "Take a car with AC on recirculation instead of the two-wheeler for the 09:00 commute"
+            },
+            {
+              "id": "mask_n95_commute",
+              "area": "routine",
+              "label": "Wear a well-fitted N95 on the commute"
+            },
+            {
+              "id": "commute_metro",
+              "area": "routine",
+              "label": "Take the metro instead of the two-wheeler for the 09:00 commute"
+            },
+            {
+              "id": "combine_trips",
+              "area": "sustainable",
+              "label": "Combine errands into one trip"
+            }
+          ]
+        }
+      ],
+      "householdActions": [
+        {
+          "id": "wet_mop",
+          "area": "indoor",
+          "label": "Wet-mop floors instead of sweeping"
+        },
+        {
+          "id": "no_mosquito_coil",
+          "area": "indoor",
+          "label": "Use a net or a plug-in instead of a mosquito coil"
+        }
+      ]
+    },
+    "raw": [
+      {
+        "headline": "आज की हवा ठीक है, बस कुछ छोटी बातों का ध्यान रखें।",
+        "members": [
+          {
+            "key": "m1",
+            "summary": "आज बाहर निकलते समय अपने सफर और सफाई पर ध्यान दें।",
+            "slots": [
+              {
+                "slot": "morning",
+                "items": [
+                  {
+                    "actionId": "mask_n95_commute",
+                    "kind": "do",
+                    "text": "सुबह के सफर में एन95 मास्क पहनें।",
+                    "why": "यह सुबह नौ बजे के सफर के दौरान धूलकणों से बचाव रखेगा।"
+                  },
+                  {
+                    "actionId": "commute_metro",
+                    "kind": "do",
+                    "text": "दुकान या दफ़्तर जाने के लिए मेट्रो चुनें।",
+                    "why": "यह दोपहिया वाहन के मुकाबले कम धुएं के संपर्क में रखेगी।"
+                  }
+                ]
+              },
+              {
+                "slot": "afternoon",
+                "items": [
+                  {
+                    "actionId": "combine_trips",
+                    "kind": "do",
+                    "text": "सारे जरूरी काम एक ही चक्कर में पूरे कर लें।",
+                    "why": "बार-बार बाहर जाने से बचने के लिए यह सबसे सही तरीका है।"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "household": []
+      }
+    ],
+    "valid": true
+  },
+  {
+    "case": "senior couple without a purifier, Lucknow",
+    "lang": "en",
+    "input": {
+      "lang": "en",
+      "today": "2026-11-29",
+      "air": {
+        "band": "very_poor",
+        "source": "Open-Meteo (CAMS)",
+        "observedAt": "2026-11-29T16:00:00+05:30"
+      },
+      "cleanWindows": [
+        {
+          "start": "16:00",
+          "end": "18:00",
+          "leastBad": true
+        }
+      ],
+      "worstHours": [
+        "07:00-09:00",
+        "22:00-24:00"
+      ],
+      "members": [
+        {
+          "key": "m1",
+          "nickname": "Dadaji",
+          "ageGroup": "60_plus",
+          "conditions": [
+            "heart"
+          ],
+          "sensitivity": 1.9,
+          "routine": {
+            "commute": "none",
+            "commuteStart": null,
+            "activity": "walk",
+            "activityStart": "06:00",
+            "daytime": "home"
+          },
+          "candidateActions": [
+            {
+              "id": "ventilate_in_window",
+              "area": "indoor",
+              "label": "Air the home for 30 minutes at 16:00 and keep windows shut otherwise"
+            },
+            {
+              "id": "outdoor_to_indoor",
+              "area": "routine",
+              "label": "Do the 06:00 walk indoors today"
+            },
+            {
+              "id": "outdoor_to_window",
+              "area": "routine",
+              "label": "Move the 06:00 walk to 16:00-18:00"
+            },
+            {
+              "id": "windows_closed_peak",
+              "area": "indoor",
+              "label": "Keep windows shut 07:00-09:00, 22:00-24:00"
+            }
+          ]
+        },
+        {
+          "key": "m2",
+          "nickname": "Nani",
+          "ageGroup": "60_plus",
+          "conditions": [
+            "asthma_copd"
+          ],
+          "sensitivity": 1.9,
+          "routine": {
+            "commute": "none",
+            "commuteStart": null,
+            "activity": "yoga_outdoor",
+            "activityStart": "07:00",
+            "daytime": "home"
+          },
+          "candidateActions": [
+            {
+              "id": "ventilate_in_window",
+              "area": "indoor",
+              "label": "Air the home for 30 minutes at 16:00 and keep windows shut otherwise"
+            },
+            {
+              "id": "outdoor_to_indoor",
+              "area": "routine",
+              "label": "Do the 07:00 outdoor yoga indoors today"
+            },
+            {
+              "id": "windows_closed_peak",
+              "area": "indoor",
+              "label": "Keep windows shut 07:00-09:00, 22:00-24:00"
+            },
+            {
+              "id": "outdoor_to_window",
+              "area": "routine",
+              "label": "Move the 07:00 outdoor yoga to 16:00-18:00"
+            }
+          ]
+        }
+      ],
+      "householdActions": [
+        {
+          "id": "wet_mop",
+          "area": "indoor",
+          "label": "Wet-mop floors instead of sweeping"
+        },
+        {
+          "id": "no_incense",
+          "area": "indoor",
+          "label": "Skip incense this week"
+        },
+        {
+          "id": "no_mosquito_coil",
+          "area": "indoor",
+          "label": "Use a net or a plug-in instead of a mosquito coil"
+        }
+      ]
+    },
+    "raw": [],
+    "valid": false
+  },
+  {
+    "case": "senior couple without a purifier, Lucknow",
+    "lang": "hi",
+    "input": {
+      "lang": "hi",
+      "today": "2026-11-29",
+      "air": {
+        "band": "very_poor",
+        "source": "Open-Meteo (CAMS)",
+        "observedAt": "2026-11-29T16:00:00+05:30"
+      },
+      "cleanWindows": [
+        {
+          "start": "16:00",
+          "end": "18:00",
+          "leastBad": true
+        }
+      ],
+      "worstHours": [
+        "07:00-09:00",
+        "22:00-24:00"
+      ],
+      "members": [
+        {
+          "key": "m1",
+          "nickname": "Dadaji",
+          "ageGroup": "60_plus",
+          "conditions": [
+            "heart"
+          ],
+          "sensitivity": 1.9,
+          "routine": {
+            "commute": "none",
+            "commuteStart": null,
+            "activity": "walk",
+            "activityStart": "06:00",
+            "daytime": "home"
+          },
+          "candidateActions": [
+            {
+              "id": "ventilate_in_window",
+              "area": "indoor",
+              "label": "Air the home for 30 minutes at 16:00 and keep windows shut otherwise"
+            },
+            {
+              "id": "outdoor_to_indoor",
+              "area": "routine",
+              "label": "Do the 06:00 walk indoors today"
+            },
+            {
+              "id": "outdoor_to_window",
+              "area": "routine",
+              "label": "Move the 06:00 walk to 16:00-18:00"
+            },
+            {
+              "id": "windows_closed_peak",
+              "area": "indoor",
+              "label": "Keep windows shut 07:00-09:00, 22:00-24:00"
+            }
+          ]
+        },
+        {
+          "key": "m2",
+          "nickname": "Nani",
+          "ageGroup": "60_plus",
+          "conditions": [
+            "asthma_copd"
+          ],
+          "sensitivity": 1.9,
+          "routine": {
+            "commute": "none",
+            "commuteStart": null,
+            "activity": "yoga_outdoor",
+            "activityStart": "07:00",
+            "daytime": "home"
+          },
+          "candidateActions": [
+            {
+              "id": "ventilate_in_window",
+              "area": "indoor",
+              "label": "Air the home for 30 minutes at 16:00 and keep windows shut otherwise"
+            },
+            {
+              "id": "outdoor_to_indoor",
+              "area": "routine",
+              "label": "Do the 07:00 outdoor yoga indoors today"
+            },
+            {
+              "id": "windows_closed_peak",
+              "area": "indoor",
+              "label": "Keep windows shut 07:00-09:00, 22:00-24:00"
+            },
+            {
+              "id": "outdoor_to_window",
+              "area": "routine",
+              "label": "Move the 07:00 outdoor yoga to 16:00-18:00"
+            }
+          ]
+        }
+      ],
+      "householdActions": [
+        {
+          "id": "wet_mop",
+          "area": "indoor",
+          "label": "Wet-mop floors instead of sweeping"
+        },
+        {
+          "id": "no_incense",
+          "area": "indoor",
+          "label": "Skip incense this week"
+        },
+        {
+          "id": "no_mosquito_coil",
+          "area": "indoor",
+          "label": "Use a net or a plug-in instead of a mosquito coil"
+        }
+      ]
+    },
+    "raw": [
+      {
+        "headline": "आज हवा बाहर कठिन है, घर की देखभाल से अपनों को सुरक्षित रखें।",
+        "members": [
+          {
+            "key": "m1",
+            "summary": "दादजी के सुबह के टहलने के समय बाहर हवा का दबाव अधिक रहता है।",
+            "slots": [
+              {
+                "slot": "morning",
+                "items": [
+                  {
+                    "actionId": "outdoor_to_indoor",
+                    "kind": "do",
+                    "text": "आज सुबह की सैर घर के अंदर ही करें",
+                    "why": "सुबह के समय हृदय के रोगियों को बाहर की हवा से बचाना बेहतर है।"
+                  }
+                ]
+              },
+              {
+                "slot": "afternoon",
+                "items": [
+                  {
+                    "actionId": "outdoor_to_window",
+                    "kind": "do",
+                    "text": "सैर का समय बदलकर 16:00-18:00 के बीच रखें",
+                    "why": "इस समय हवा की स्थिति थोड़ी बेहतर होती है।"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "key": "m2",
+            "summary": "नानी के अस्थमा को ध्यान में रखते हुए सुबह योग घर के अंदर करें।",
+            "slots": [
+              {
+                "slot": "morning",
+                "items": [
+                  {
+                    "actionId": "outdoor_to_indoor",
+                    "kind": "do",
+                    "text": "सुबह का योग बाहर के बजाय घर के अंदर करें",
+                    "why": "सुबह की भारी हवा से सांस की तकलीफ बढ़ सकती है।"
+                  }
+                ]
+              },
+              {
+                "slot": "afternoon",
+                "items": [
+                  {
+                    "actionId": "ventilate_in_window",
+                    "kind": "do",
+                    "text": "16:00 पर घर की ताजी हवा के लिए खिड़कियां खोलें",
+                    "why": "साफ हवा मिलने से घर का वातावरण स्वस्थ रहेगा।"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "household": [
+          {
+            "actionId": "wet_mop",
+            "text": "झाड़ू लगाने के बजाय फर्श पर गीला पोछा लगाएं",
+            "why": "इससे धूल नहीं उड़ेगी और सांस संबंधी परेशानी से बचाव रहेगा।"
+          },
+          {
+            "actionId": "no_incense",
+            "text": "इस हफ्ते घर में अगरबत्ती न जलाएं",
+            "why": "घर के भीतर का धुआं संवेदनशील सदस्यों के लिए ठीक नहीं है।"
+          },
+          {
+            "actionId": "no_mosquito_coil",
+            "text": "मच्छर भगाने वाली कॉइल की जगह नेट या प्लग-इन इस्तेमाल करें",
+            "why": "कॉइल का धुआं सीने में जकड़न पैदा कर सकता है।"
+          }
+        ]
+      }
+    ],
+    "valid": true
+  }
+]
