@@ -1,0 +1,37 @@
+/* JellyRadio styles (written for HawaHisaab; the original CSS file was not supplied). */
+.jelly-radio {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--jr-gap);
+  padding: var(--jr-pad-y, 4px) var(--jr-pad-x, 8px);
+}
+.jelly-radio__chip {
+  height: var(--jr-h);
+  padding: 0 var(--jr-px);
+  border: 0;
+  border-radius: var(--jr-radius);
+  background: var(--jr-chip);
+  color: var(--jr-text);
+  font: inherit;
+  font-size: var(--jr-font);
+  font-weight: 800;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transform-origin: 50% 50%;
+  will-change: transform;
+  transition: background-color 180ms ease-out, color 180ms ease-out, box-shadow 180ms ease-out;
+  -webkit-tap-highlight-color: transparent;
+}
+.jelly-radio__chip[data-on='true'] {
+  background: var(--jr-active);
+  color: var(--jr-active-text);
+  box-shadow: 0 4px 14px rgb(0 0 0 / 0.18);
+}
+.jelly-radio__chip:not([data-on='true']):hover { filter: brightness(1.06); }
+.jelly-radio__chip:focus-visible { outline: 2px solid var(--focus, #3b82f6); outline-offset: 3px; }
+.jelly-radio__chip:disabled, .jelly-radio[data-disabled] .jelly-radio__chip { opacity: 0.5; cursor: not-allowed; }
+.jelly-radio__skin { display: inline-flex; align-items: center; gap: 0.4em; pointer-events: none; }
+.jelly-radio__icon { display: inline-grid; place-items: center; }
+/* The smallest phones keep the labels and drop the icons so four chips still fit. */
+@media (max-width: 359px) { .jelly-radio__icon { display: none; } }
