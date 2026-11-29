@@ -51,5 +51,7 @@ export async function saveHousehold(householdId: string, draft: EditDraft): Prom
 export async function deleteHousehold(householdId: string): Promise<void> {
   const db = supabase()
   await check(db.from('households').delete().eq('id', householdId))
+  // This device's traces too: the cached air and the What-If habits (theme and language stay).
+  for (const key of Object.keys(localStorage)) if (key === 'hh-last-air' || key.startsWith('hh-habits-')) localStorage.removeItem(key)
   await db.auth.signOut()
 }

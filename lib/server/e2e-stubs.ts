@@ -52,7 +52,8 @@ export function stubModel(request: { contents: unknown; config: { tools?: unknow
   if (!request.config.tools) return null
   const contents = Array.isArray(request.contents) ? (request.contents as { parts?: Part[] }[]) : []
   const answered = contents.some(c => c.parts?.some(p => p.functionResponse))
-  const reply = (parts: unknown[], extra: object) => ({ candidates: [{ content: { role: 'model', parts }, finishReason: 'STOP' }], ...extra }) as unknown as GenerateContentResponse
+  const reply = (parts: unknown[], extra: object) =>
+    ({ candidates: [{ content: { role: 'model', parts }, finishReason: 'STOP' }], ...extra }) as unknown as GenerateContentResponse
   if (answered) {
     const text = 'E2E stub: the air near you is poor right now, so play indoors and check again in the afternoon.'
     return reply([{ text }], { text, functionCalls: undefined })

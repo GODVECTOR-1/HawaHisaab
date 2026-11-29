@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import type { CandidateAction } from '../../lib/core/actions'
-import { asciiDigits, numbersAllowed, planSchema, validatePlan, type AiPlan, type PlanInput } from '../../lib/server/plan-ai'
+import { asciiDigits, LANG_ERROR, numbersAllowed, planSchema, validatePlan, type AiPlan, type PlanInput } from '../../lib/server/plan-ai'
 import { rulesPlan } from '../../lib/server/plan-rules'
 
 /** The value, or a thrown error when a test fixture is missing it (no non-null assertions). */
@@ -83,6 +83,10 @@ describe('validatePlan', () => {
     const numbers = plan()
     at(numbers.members[1]).summary = 'Dadi saves 2 cigarettes'
     expect(validatePlan(numbers, input)).toMatchObject({ ok: false, errors: ['m2.summary: no numbers except clock times and PM2.5, PM10, N95, CO2'] })
+  })
+
+  it('a Hindi request answered in English fails', () => {
+    expect(validatePlan(plan(), { ...input, lang: 'hi' })).toMatchObject({ ok: false, errors: [LANG_ERROR] })
   })
 
   it('rejects bad JSON shapes and over-long text', () => {

@@ -264,15 +264,15 @@ describe('POST /api/plan', () => {
     expect(body.members.every((m: { summary: string }) => !m.summary.startsWith('A plan for'))).toBe(true)
   })
 
-  it('Gemini hangs → the rules plan in < 8 s (timeout)', async () => {
+  it('Gemini hangs → the rules plan in < 13 s (timeout)', async () => {
     generateContent.mockReturnValue(new Promise(() => {}))
     await import('../../app/api/plan/route') // load first: only Gemini's wait should run on the fake clock
     const started = Date.now()
     const pending = plan({ householdId: A.id })
-    await vi.advanceTimersByTimeAsync(7000)
+    await vi.advanceTimersByTimeAsync(12000)
     const { body } = await pending
     expect(body).toMatchObject({ generatedBy: 'rules', fallbackReason: 'timeout' })
-    expect(Date.now() - started).toBeLessThan(8000)
+    expect(Date.now() - started).toBeLessThan(13000)
   })
 
   it.each([
@@ -308,8 +308,9 @@ describe('POST /api/plan', () => {
 
   it('a different language is a different input (no shared plan)', async () => {
     await plan({ householdId: A.id })
-    await plan({ householdId: B.id, lang: 'hi' })
-    expect(generateContent).toHaveBeenCalledTimes(2)
+    expect(generateContent).toHaveBeenCalledTimes(1)
+    await plan({ householdId: B.id, lang: 'hi' }) // reaches Gemini (the English mock answer is then retried)
+    expect(generateContent.mock.calls.length).toBeGreaterThan(1)
   })
 
   it("404 for another sign-in's household; 400 for a bad body", async () => {

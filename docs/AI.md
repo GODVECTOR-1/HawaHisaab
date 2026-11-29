@@ -10,7 +10,7 @@
 
 **Model and SDK:** `@google/genai`, server only (`lib/server/gemini.ts`, behind `runGemini`). `GEMINI_MODEL` is a **pinned stable model id** (never a "latest" alias or a preview model; confirm the id in AI Studio at K-1). Thinking off or minimal: `thinkingBudget: 0` or the lowest `thinkingLevel`, whichever that model generation takes. `maxOutputTokens` with headroom. Plan/coach `temperature 0.4`; Ask `0.6`.
 
-**Time budget:** 7 s total per plan or room-coach request (one attempt; a retry only if ≥ 3 s remain); `maxDuration = 30` on Gemini routes. Ask: each round within 7 s, the whole loop within 15 s, at most 4 tool calls.
+**Time budget:** 12 s total per plan or room-coach request (7 s timed out on the four-member example family in the 30 Nov 2026 eval) (one attempt; a retry only if ≥ 3 s remain); `maxDuration = 30` on Gemini routes. Ask: each round within 7 s, the whole loop within 15 s, at most 4 tool calls.
 
 **Gates (all inside `runGemini`):** a per-IP gate of 120 requests/h (cache hits don't count) → `fallbackReason: 'limit'`; `GEMINI_DAILY_CAP` per function instance → `'cap'` (`GEMINI_DAILY_CAP=0` is the AI kill switch). `aiAvailable` = key set AND cap left AND no auth/permission error (400 `API_KEY_INVALID`, 401, 403) from a call or the `/api/health` probe in the last 10 min; timeouts, 5xx and 429 leave it true.
 
@@ -131,8 +131,9 @@ Retry with AI shows only when `canRetry(reason, aiAvailable)` (from `lib/core/sc
 |---|---|---|---|
 | v1 | "Given AQI X, give health tips for this family" | Baseline | Generic tips; invented numbers; same advice for everyone |
 | v2 | Added JSON schema + member profiles | Needed structure to render the UI | Valid JSON, but it still guessed impacts and AQI bands |
-| v3 | Candidate-action catalog with precomputed impacts; "no numbers" rule; action-id enum + allowlist; positional member keys; validator + retry + fallback | Make numbers trustworthy and evaluator-proof | *fill in after the eval run* |
-| v4 | *(next)* | | |
+| v3 | Candidate-action catalog with precomputed impacts; "no numbers" rule; action-id enum + allowlist; positional member keys; validator + retry + fallback | Make numbers trustworthy and evaluator-proof | Eval 1 (30 Nov 2026, gemini-3.5-flash-lite, 2 am IST): 10/12 from Gemini. Both example-family plans hit the 7 s budget and fell back to rules; the rest answered in 0.6–3.6 s; all four Ask refusals held |
+| v4 | Budget 7 s → 12 s (`maxDuration` stays 30); the validators reject a `"hi"` answer with no Devanagari, so it is retried or falls back to rules | Eval 1's timeouts; in eval 2 a Hindi Room Coach request came back in English | Eval 2 (same model and hour): 12/12 from Gemini, 0 rules, max 7.4 s (example family, en, after one retry). Open: "members differ" was NO for both multi-member households. The check wants every member's action set to be unique; in the saved outputs the overlap is two members with the same routine both moved indoors, which is correct advice |
+| v5 | *(next)* | | |
 
 Record real outputs and failure examples here as you iterate. Screenshots of v1 vs v3 make a strong LinkedIn post.
 

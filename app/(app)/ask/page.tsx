@@ -55,7 +55,7 @@ export default function AskPage() {
       {messages.length === 0 && <div className="flex gap-3"><span className="grid size-9 shrink-0 place-items-center rounded-full bg-clean/15"><Bot size={18} aria-hidden="true" /></span><p className="rounded-2xl bg-ink/5 p-3 text-sm dark:bg-white/5">{t('ask.welcome')}</p></div>}
       {messages.map((message, index) => <div key={index} className={`flex gap-3 ${message.role === 'user' ? 'justify-end' : ''}`}>
         {message.role === 'model' && <span className="grid size-9 shrink-0 place-items-center rounded-full bg-clean/15"><Bot size={18} aria-hidden="true" /></span>}
-        <div className={`max-w-[85%] rounded-2xl p-3 text-sm leading-6 ${message.role === 'user' ? 'bg-clean-deep text-white' : message.failed ? 'bg-amber-50 text-amber-950' : 'bg-ink/5 dark:bg-white/5'}`}>
+        <div className={`max-w-[85%] rounded-2xl p-3 text-sm leading-6 ${message.role === 'user' ? 'bg-clean-deep text-white dark:text-night' : message.failed ? 'bg-amber-50 text-amber-950' : 'bg-ink/5 dark:bg-white/5'}`}>
           <p className="whitespace-pre-wrap">{message.text}</p>
           {message.sources?.map(source => <div key={source.name + source.observedAt} className="mt-2"><SourceBadge {...badgeProps(source, lang)} /></div>)}
         </div>
@@ -68,7 +68,7 @@ export default function AskPage() {
     <div className="mt-4 flex flex-wrap gap-2">{messages.length === 0 && suggestions.map(key => <button key={key} type="button" onClick={() => void send(t(key))} className="glass-soft min-h-11 rounded-full px-4 text-left text-sm font-bold hover:bg-clean/10">{t(key)}</button>)}</div>
     <form onSubmit={e => { e.preventDefault(); void send() }} className="glass mt-3 rounded-2xl p-2">
       <label htmlFor="ask-input" className="sr-only">{t('ask.inputLabel')}</label>
-      <div className="flex items-end gap-2"><textarea id="ask-input" value={input} maxLength={1000} rows={2} onChange={e => setInput(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing && e.keyCode !== 229) { e.preventDefault(); void send() } }} placeholder={t('ask.placeholder')} className="max-h-36 min-h-12 flex-1 resize-y bg-transparent px-3 py-2 text-sm outline-none" /><button type="submit" aria-label={t('ask.send')} disabled={!input.trim() || typing || !household} className="grid size-11 shrink-0 place-items-center rounded-full bg-clean-deep text-white disabled:opacity-40"><ArrowUp size={18} aria-hidden="true" /></button></div>
+      <div className="flex items-end gap-2"><textarea id="ask-input" value={input} maxLength={1000} rows={2} onChange={e => setInput(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing && e.keyCode !== 229) { e.preventDefault(); void send() } }} placeholder={t('ask.placeholder')} className="max-h-36 min-h-12 flex-1 resize-y bg-transparent px-3 py-2 text-sm outline-none" /><button type="submit" aria-label={t('ask.send')} disabled={!input.trim() || typing || !household} className="grid size-11 shrink-0 place-items-center rounded-full bg-clean-deep text-white dark:text-night disabled:opacity-40"><ArrowUp size={18} aria-hidden="true" /></button></div>
       <div className="px-3 pb-1 text-right text-[11px] text-ink/65">{input.length}/1,000</div>
     </form>
   </div>

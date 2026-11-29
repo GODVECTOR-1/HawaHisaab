@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import dynamic from 'next/dynamic'
 import Image from 'next/image'
 import { usePathname, useRouter } from 'next/navigation'
 import { Suspense, useEffect, useState, type ReactNode } from 'react'
@@ -11,7 +12,8 @@ import { ThemeToggle } from '@/components/hh/ThemeToggle'
 import { useAppData } from '@/lib/app-data'
 import { useLanguage } from '@/lib/i18n'
 import { shareText } from '@/lib/ui-format'
-import { SkyBackdrop } from './sky'
+// The WebGL sky loads after the page, in its own chunk (see SkyBackdrop).
+const SkyBackdrop = dynamic(() => import('./SkyBackdrop'), { ssr: false })
 
 const tabs = [
   { href: '/today', icon: Activity, key: 'today' },
@@ -55,8 +57,8 @@ export function AppShell({ children }: { children: ReactNode }) {
     {/* Budget pages get their own drifting gradient (globals.css .budget-blend); every other page shows the weather sky. */}
     {pathname.startsWith('/budget') ? <div aria-hidden="true" className="budget-blend fixed inset-0 -z-10" /> : <Suspense fallback={null}><SkyBackdrop /></Suspense>}
     <header className="sky-text relative z-20 mx-auto flex max-w-7xl items-center justify-between gap-2 px-4 py-3 sm:px-7">
-      <Link href="/today" className="flex min-w-0 items-center gap-2.5" aria-label="HawaHisaab">
-        <Image src="/logo.svg" alt="" width={40} height={40} className="size-10 shrink-0 rounded-[29%] shadow-md" />
+      <Link href="/today" className="flex min-w-0 items-center gap-2.5">
+        <Image src="/logo.svg" alt="HawaHisaab" width={40} height={40} className="size-10 shrink-0 rounded-[29%] shadow-md" />
         <span className="hidden min-w-0 min-[420px]:block"><span className="block truncate text-[11px] font-extrabold uppercase tracking-[.14em] text-ink/65">{household?.placeLabel ?? ''}</span><span className="block truncate text-sm font-extrabold">HawaHisaab</span></span>
       </Link>
       {nav('glass hidden rounded-full lg:block')}
@@ -68,7 +70,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       </div>
     </header>
     {/* Pages read ?state= / ?preset= from the URL; a production build needs this boundary around them. */}
-    <main className="mx-auto max-w-7xl px-4 pb-32 sm:px-7 lg:pb-10"><Suspense fallback={null}>{children}</Suspense></main>
+    <main id="main" className="mx-auto max-w-7xl px-4 pb-32 sm:px-7 lg:pb-10"><Suspense fallback={null}>{children}</Suspense></main>
     {toast && <p role="status" className="fixed inset-x-0 top-20 z-50 mx-auto w-fit rounded-full bg-ink px-5 py-3 text-sm font-bold text-paper shadow-lg">{toast}</p>}
     {copyText !== null && <div className="fixed inset-0 z-50 grid place-items-center bg-ink/50 p-4"><section role="dialog" aria-modal="true" aria-labelledby="copy-title" className="w-full max-w-md rounded-3xl bg-paper p-6 text-ink shadow-2xl dark:text-white"><h2 id="copy-title" className="text-xl font-extrabold">{t('share.copyTitle')}</h2><p className="mt-1 text-sm">{t('share.copyHelp')}</p><textarea readOnly onFocus={e => e.currentTarget.select()} value={copyText} rows={8} aria-label={t('share.copyTitle')} className="mt-3 w-full rounded-xl border border-ink/15 bg-transparent p-3 text-sm" /><div className="mt-4 flex justify-end"><button type="button" onClick={() => setCopyText(null)} className="min-h-11 rounded-full bg-ink px-5 font-bold text-paper">{t('common.close')}</button></div></section></div>}
     {nav('glass safe-bottom fixed inset-x-0 bottom-0 z-30 flex justify-center rounded-t-[1.75rem] pt-1 lg:hidden')}

@@ -31,7 +31,7 @@ export default function FamilyPage() {
 
     <Tabs.Root defaultValue={planResponse.members[0]?.memberId}>
       <Tabs.List aria-label={t('family.members')} className="flex gap-2 overflow-x-auto p-1">
-        {planResponse.members.map(({ memberId }) => { const person = memberById(memberId); if (!person) return null; return <Tabs.Tab key={memberId} value={memberId} className="glass-soft inline-flex min-h-12 shrink-0 items-center gap-2 rounded-full px-4 text-sm font-extrabold transition-colors hover:border-clean/60 data-[active]:border-ink data-[active]:bg-ink data-[active]:text-paper dark:data-[active]:bg-paper dark:data-[active]:text-ink"><span className="text-lg" aria-hidden="true">{person.avatar}</span>{person.nickname}</Tabs.Tab> })}
+        {planResponse.members.map(({ memberId }) => { const person = memberById(memberId); if (!person) return null; return <Tabs.Tab key={memberId} value={memberId} className="glass-soft inline-flex min-h-12 shrink-0 items-center gap-2 rounded-full px-4 text-sm font-extrabold transition-colors hover:border-clean/60 data-[active]:border-ink data-[active]:bg-ink! data-[active]:text-paper dark:data-[active]:bg-paper! dark:data-[active]:text-ink"><span className="text-lg" aria-hidden="true">{person.avatar}</span>{person.nickname}</Tabs.Tab> })}
       </Tabs.List>
 
       {planResponse.members.map(member => { const person = memberById(member.memberId); if (!person) return null; return <Tabs.Panel key={member.memberId} value={member.memberId} className="mt-5 focus-visible:outline-none">

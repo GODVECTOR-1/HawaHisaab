@@ -1,12 +1,13 @@
 'use client'
 // SoftAurora (supplied by the project owner), ported to TypeScript. Behaviour is unchanged:
 // a two-layer aurora band that drifts, bends toward the pointer and sends a light pulse out from
-// every click or tap; slower and without pulses under prefers-reduced-motion. WebGL2 only: without
+// every click or tap; one still frame under prefers-reduced-motion (no drift, bend or pulses). WebGL2 only: without
 // it the canvas stays transparent and the page background shows.
 
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import './SoftAurora.css'
 
+import { afterSettle, softwareGl } from '@/lib/ambient'
 import { FRAGMENT, MAX_PULSES, VERTEX } from './shaders/soft-aurora'
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value))
@@ -153,7 +154,8 @@ const SoftAurora = ({
     const shader = gl ? link(gl) : null
     if (!gl || !shader) return
 
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    // Reduced motion, or no GPU (software WebGL): one still frame.
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches || softwareGl(gl)
     const vao = gl.createVertexArray()
     const size = { width: 1, height: 1 }
     const pointer = { x: 0.5, y: 0.5, inside: false }
@@ -168,6 +170,8 @@ const SoftAurora = ({
     let visible = true
     let pageVisible = document.visibilityState !== 'hidden'
     let lost = false
+    // The first frame draws at once; drifting waits until the page has settled (lib/ambient).
+    let settled = false
 
     let resizePending = false
     const applyResize = () => {
@@ -196,7 +200,7 @@ const SoftAurora = ({
       const s = settingsRef.current
       const dt = clamp((now - last) / 1000 || 0, 0, 0.05)
       last = Math.max(last, now)
-      const pace = reduced ? 0.35 : 1
+      const pace = reduced ? 0 : 1
       flow += dt * s.speed * pace
       hue += dt * s.speed * s.colorSpeed * pace
       if (opening < 1) opening = Math.min(1, opening + dt / 2)
@@ -258,7 +262,7 @@ const SoftAurora = ({
         Math.abs(mouse.y - (tracking ? pointer.y : 0.5)) > 1e-4 ||
         Math.abs((tracking ? 1 : 0) - mouse.presence) > 1e-3 ||
         pulses.length > 0
-      const busy = s.speed > 0 || opening < 1 || settling
+      const busy = !reduced && settled && (s.speed > 0 || opening < 1 || settling)
       if (busy && visible && pageVisible) raf = requestAnimationFrame(frame)
     }
 
@@ -286,6 +290,7 @@ const SoftAurora = ({
     }
 
     const onPointerMove = (event: PointerEvent) => {
+      if (reduced) return
       const spot = locate(event)
       pointer.x = spot.x
       pointer.y = spot.y
@@ -343,8 +348,15 @@ const SoftAurora = ({
 
     resize()
     wake()
+    let disposed = false
+    void afterSettle().then(() => {
+      if (disposed) return
+      settled = true
+      wake()
+    })
 
     return () => {
+      disposed = true
       cancelAnimationFrame(raf)
       wakeRef.current = null
       resizeObserver.disconnect()

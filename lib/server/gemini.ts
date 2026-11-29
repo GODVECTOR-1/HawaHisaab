@@ -9,7 +9,6 @@ import {
   type GenerateContentResponse,
   type Schema,
 } from '@google/genai'
-import { unstable_cache } from 'next/cache'
 import type { FallbackReason, HealthResponse } from '../core/schemas'
 import { todayIst } from '../core/time'
 import { env } from '../env'
@@ -19,7 +18,7 @@ import { ipKey, overLimit } from './rate-limit'
 // runGemini: the one wrapper over @google/genai for plan, room-coach and ask (docs/AI.md: model, time budget, gates,
 // fallback reasons). State is per function instance: the daily count, the per-IP gate and recent auth failures.
 
-const BUDGET_MS = 7000
+const BUDGET_MS = 12000 // 7 s timed out on the 4-member example family (eval, 30 Nov 2026)
 const RETRY_MIN_MS = 3000
 const GATE_PER_HOUR = 120
 const AUTH_TTL_MS = 600_000
@@ -133,7 +132,7 @@ export async function callModel(request: ModelRequest, ms: number): Promise<{ re
 }
 
 /**
- * Runs one structured Gemini task within 7 s: the gates, then one call and, only if ≥ 3 s remain, one retry after
+ * Runs one structured Gemini task within 12 s: the gates, then one call and, only if ≥ 3 s remain, one retry after
  * invalid output (errors appended) or a 5xx/network error. Callers run it only on a cache miss, so cache hits never count.
  */
 export async function runGemini<T>(task: GeminiTask<T>, ip: string | undefined, started = Date.now()): Promise<GeminiOutcome<T>> {
@@ -163,39 +162,4 @@ export async function runGemini<T>(task: GeminiTask<T>, ip: string | undefined, 
     prompt = `${task.prompt}\n\nYour previous answer was rejected:\n- ${checked.errors.join('\n- ')}\nFix these and answer again.`
   }
   return failure.status === undefined ? { ok: false, reason: failure.reason } : { ok: false, reason: failure.reason, status: failure.status }
-}
-
-/** A Gemini fallback, thrown so a cache around the call never keeps one. */
-export class Fallback extends Error {
-  constructor(
-    readonly reason: FallbackReason,
-    readonly status?: number,
-  ) {
-    super(reason)
-  }
-}
-export interface Generated<T> {
-  value: T
-  model: string
-  generatedAt: string
-  /** True when served from the shared cache (no Gemini call). */
-  cached: boolean
-}
-
-/**
- * runGemini behind a cache shared by every household with the same id-free input (AI.md §4.6: 6 h, keyed with the
- * model and deploy) unless `force`. Throws Fallback on any fallback, so a rules answer is never cached. Read `ip`
- * before calling: Next rejects request headers inside unstable_cache.
- */
-export async function sharedGemini<T>(key: string[], task: GeminiTask<T>, ip: string | undefined, force = false): Promise<Generated<T>> {
-  let ran = false
-  const run = async () => {
-    ran = true
-    const out = await runGemini(task, ip)
-    if (!out.ok) throw new Fallback(out.reason, out.status)
-    return { value: out.value, model: out.model, generatedAt: new Date().toISOString() }
-  }
-  const parts = [...key, env.GEMINI_MODEL, process.env.VERCEL_GIT_COMMIT_SHA ?? 'dev']
-  const fresh = force ? await run() : await unstable_cache(run, parts, { revalidate: 21600 })()
-  return { ...fresh, cached: !ran }
 }

@@ -1,9 +1,9 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { api } from './api'
-import type { AirResponse, HouseholdDraft, MemberDraft, PlanResponse, RoomDraft } from './core/schemas'
+import { AirResponse, type HouseholdDraft, type MemberDraft, type PlanResponse, type RoomDraft } from './core/schemas'
 import { HOUSEHOLD_SELECT, HouseholdRow, bySort, toMember, toRoom } from './household-row'
 import { useLanguage } from './i18n'
 import { supabase } from './supabase/client'
@@ -40,6 +40,15 @@ export interface AppData {
 }
 
 const AIR_REFRESH_MS = 15 * 60_000
+/** The last air response on this device (place + air only, no household data): Today paints it at once while it
+ * refreshes (stale-while-revalidate), with its own "Updated" time. Delete my data removes it. */
+export const AIR_CACHE = 'hh-last-air'
+const AIR_CACHE_MAX_MS = 6 * 3_600_000
+const noSubscribe = () => () => {}
+function cachedAir(raw: string | null): AirResponse | null {
+  const parsed = raw ? AirResponse.safeParse(JSON.parse(raw)) : null
+  return parsed?.success && Date.now() - Date.parse(parsed.data.updatedAt) < AIR_CACHE_MAX_MS ? parsed.data : null
+}
 const AppDataContext = createContext<AppData | null>(null)
 
 function toHousehold(row: HouseholdRow): Household {
@@ -106,7 +115,10 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
     if (!household || !where) return
     const key = `${where}:${airTick}`
     api.air(household.lat, household.lon).then(
-      value => setAir({ key, value }),
+      value => {
+        setAir({ key, value })
+        localStorage.setItem(AIR_CACHE, JSON.stringify(value))
+      },
       error => setAir(prev => ({ key, value: prev?.value, error })), // keep the last good air on a failed refresh
     )
     // eslint-disable-next-line react-hooks/exhaustive-deps -- refetch on place or tick, not on every household edit
@@ -136,13 +148,17 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
     }
   }, [householdId, lang, retries, planKey, loads])
 
+  // Read once on the client (null while server-rendering, so hydration matches).
+  const cacheRaw = useSyncExternalStore(noSubscribe, () => localStorage.getItem(AIR_CACHE), () => null)
+  const cached = useMemo(() => cachedAir(cacheRaw), [cacheRaw])
+
   const retryPlan = useCallback(() => setRetries(n => n + 1), [])
   const reloadHousehold = useCallback(() => setLoads(n => n + 1), [])
   const value = useMemo<AppData>(
     () => ({
       household,
       householdError,
-      air: air?.value ?? null,
+      air: air?.value ?? cached,
       airError: air?.error ?? null,
       plan: plan?.value ?? null,
       planError: plan && plan.key === planKey ? (plan.error ?? null) : null,
@@ -150,7 +166,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
       retryPlan,
       reloadHousehold,
     }),
-    [household, householdError, air, plan, planKey, retryPlan, reloadHousehold],
+    [household, householdError, air, cached, plan, planKey, retryPlan, reloadHousehold],
   )
   return <AppDataContext.Provider value={value}>{children}</AppDataContext.Provider>
 }

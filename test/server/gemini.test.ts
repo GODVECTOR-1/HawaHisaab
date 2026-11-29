@@ -80,20 +80,20 @@ describe('runGemini', () => {
     expect(await runGemini(task, undefined)).toEqual({ ok: false, reason: 'invalid_output' })
   })
 
-  it('no retry when less than 3 s of the 7 s budget remain', async () => {
+  it('no retry when less than 3 s of the 12 s budget remain', async () => {
     const { runGemini } = await load()
-    generateContent.mockImplementation(() => new Promise(resolve => setTimeout(() => resolve(ok({ answer: 'no' })), 4500)))
+    generateContent.mockImplementation(() => new Promise(resolve => setTimeout(() => resolve(ok({ answer: 'no' })), 9500)))
     const out = runGemini(task, undefined)
-    await vi.advanceTimersByTimeAsync(4500)
+    await vi.advanceTimersByTimeAsync(9500)
     expect(await out).toEqual({ ok: false, reason: 'invalid_output' })
     expect(generateContent).toHaveBeenCalledTimes(1)
   })
 
-  it('a hang → timeout at 7 s, and the request is aborted', async () => {
+  it('a hang → timeout at 12 s, and the request is aborted', async () => {
     const { runGemini } = await load()
     generateContent.mockReturnValue(new Promise(() => {}))
     const out = runGemini(task, undefined)
-    await vi.advanceTimersByTimeAsync(7000)
+    await vi.advanceTimersByTimeAsync(12000)
     expect(await out).toEqual({ ok: false, reason: 'timeout' })
     expect((generateContent.mock.calls[0]?.[0]?.config?.abortSignal as AbortSignal).aborted).toBe(true)
   })

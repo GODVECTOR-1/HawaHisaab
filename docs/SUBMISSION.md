@@ -16,6 +16,26 @@ Requirements from the explainer session (see [../CHALLENGE_6_BRIEF.md](../CHALLE
 - [ ] Repo is public; `main` equals the submitted state, tagged `submitted-N`
 - [ ] Every brief keyword is visibly covered: **low-emission daily routines** (Family plan + What-If), **indoor air quality** (Room Coach + Today's indoor card), **sustainable alternatives** (commute switch + CO₂), **location** (live location, nearest CPCB station, all India), **lifestyle** (members' routines), **direct impact of choices** (ImpactChips everywhere)
 
+## Lighthouse (mobile, 30 Nov 2026)
+
+`npm run lighthouse` ([scripts/lighthouse.ts](../scripts/lighthouse.ts)): Lighthouse 13 with its mobile defaults (Moto G Power emulation, simulated slow 4G, 4× CPU slowdown) on a production build with `E2E_STUBS=1`, after onboarding the example family in the same browser profile.
+
+| Page | Performance | Accessibility | Best Practices | SEO | LCP | TBT | CLS |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `/` | 99 | 100 | 96 | 100 | 0.8 s | 100 ms | 0 |
+| `/onboarding` | 100 | 100 | 96 | 100 | 0.9 s | 70 ms | 0 |
+| `/today` | 72 | 100 | 96 | 100 | 4.5 s | 420 ms | 0.084 |
+
+What moved the numbers:
+
+- **WebGL backgrounds** (Welcome wash, onboarding aurora, the app sky) draw their first frame at once and start moving only after the page has settled ([lib/ambient.ts](../lib/ambient.ts)). Where WebGL runs without a GPU (software rendering: Lighthouse's headless Chrome, VMs, blocklisted GPUs) they draw one still frame, as under reduced motion. Before: about 155 s of blocking time on every page.
+- **The app sky** loads in its own chunk (`next/dynamic`), outside the page's first render.
+- **Layout:** the AQI hero and its loading placeholder share one height, and the moves and rings keep a placeholder per member while the plan is written (CLS 0.594 → 0.084).
+- **Today's hero** paints from the last air response on the device while it refreshes, with that response's own "Updated" time.
+- **Vercel Analytics** loads only on Vercel (its script 404s anywhere else and cost Best Practices points).
+
+**Not met: `/today` Performance 72 (target 90).** The LCP element is the AQI number, and it can only render after the browser has signed in, read the household under RLS and fetched `/api/air`: three round trips on slow 4G after the JavaScript hydrates. Reaching 90 would mean server-rendering Today with the person's household, which [TRD.md §2](TRD.md) rules out (Server Components never read the Supabase session). Best Practices stays at 96 because Chrome logs a DevTools "issue" for the CSP's `'unsafe-inline'` (a nonce-based CSP is deferred: it would make every page dynamic).
+
 ## Demo video script (≤ 3 min)
 
 | Time | Show | Say (short) |

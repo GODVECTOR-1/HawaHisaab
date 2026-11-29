@@ -43,7 +43,7 @@ export default function TodayPage() {
           : noAir
             ? <div role="alert" className="rounded-[1.6rem] border border-amber-300 bg-amber-50 p-5 text-amber-950"><h1 className="text-xl font-extrabold">{t('today.noAir')}</h1><p className="mt-2 text-sm">{errorCopy(airError, t)}</p><button type="button" onClick={() => location.reload()} className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-full bg-amber-900 px-4 text-sm font-bold text-white"><RefreshCw size={15} />{t('today.retry')}</button></div>
             : !air
-              ? <div className="h-64 animate-pulse rounded-[1.6rem] bg-ink/10" role="status" aria-label={t('today.loadingAir')} />
+              ? <div className="h-[420px] animate-pulse rounded-[1.6rem] bg-ink/10 sm:h-[360px] lg:h-[420px]" role="status" aria-label={t('today.loadingAir')} />
               : <AqiHero aqi={air.now.aqi} band={band} label={t(`bands.${band}`)} source={badgeProps(air.now.source, lang)} weather={weather} updatedAt={timeLabel(air.updatedAt, lang)} />}
       </section>
 
@@ -53,7 +53,7 @@ export default function TodayPage() {
           {!plan
             ? planError
               ? <p role="alert" className="rounded-2xl bg-amber-50 p-4 text-sm text-amber-950">{errorCopy(planError, t)}</p>
-              : <div className="animate-pulse rounded-2xl bg-ink/5 p-4 text-sm" role="status">{t('today.writing', { names })}</div>
+              : <div role="status"><p className="sr-only">{t('today.writing', { names })}</p><ul className="space-y-2" aria-hidden="true">{(household?.members ?? [null]).map((m, i) => <li key={m?.id ?? i} className="h-[100px] animate-pulse rounded-2xl bg-ink/5" />)}</ul></div>
             : <ul className="space-y-2">{members.map(({ memberId, person, best, summary }, index) => <li key={memberId} className="rise-in" style={{ animationDelay: `${index * 70}ms` }}>
               <Link href={`/budget/${memberId}`} className="glass-soft group flex gap-3 rounded-2xl p-3 transition hover:border-clean/60 hover:shadow-sm">
                 <span className="grid size-11 shrink-0 place-items-center rounded-full bg-breath text-xl" aria-hidden="true">{person.avatar}</span>
@@ -65,6 +65,7 @@ export default function TodayPage() {
               </Link></li>)}</ul>}
         </Section>
 
+        {!plan && household && !planError && <Section title={t('today.familyRings')}><ul className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-2 xl:grid-cols-4" aria-hidden="true">{household.members.map(m => <li key={m.id} className="h-[236px] animate-pulse rounded-2xl bg-ink/[.03] dark:bg-white/5" />)}</ul></Section>}
         {members.length > 0 && <Section title={t('today.familyRings')}>
           <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-2 xl:grid-cols-4">{members.map(({ memberId, person, best, budget }, index) => <li key={memberId} className="rise-in" style={{ animationDelay: `${index * 90}ms` }}>
             <Link href={`/budget/${memberId}`} className="flex h-full min-w-0 flex-col items-center rounded-2xl bg-ink/[.03] p-3 text-center transition hover:bg-clean/10 dark:bg-white/5">

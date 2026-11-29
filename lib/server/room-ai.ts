@@ -1,7 +1,7 @@
 import 'server-only'
 import { Type, type Schema } from '@google/genai'
 import { z } from 'zod'
-import { asciiDigits, numbersAllowed } from './plan-ai'
+import { asciiDigits, inDevanagari, LANG_ERROR, numbersAllowed } from './plan-ai'
 
 // Room Coach prompt, response schema and validator (docs/AI.md §2, §4). lib/core computes every room number;
 // Gemini only explains them and picks tips from the room's allowlist.
@@ -104,6 +104,8 @@ export function validateRooms(raw: unknown, input: RoomCoachInput): { ok: true; 
     }
   }
   for (const room of input.rooms) if (!seen.has(room.key)) errors.push(`rooms: ${room.key} is missing`)
+  const all = parsed.data.rooms.flatMap(r => [r.explanation, ...r.tips.map(t => t.text)])
+  if (input.lang === 'hi' && !inDevanagari(withoutNames(all.join(' ')))) errors.push(LANG_ERROR)
   if (errors.length) return { ok: false, errors }
   return {
     ok: true,

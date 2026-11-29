@@ -9,7 +9,16 @@ import { WeatherLine } from '@/components/hh/WeatherLine'
 import type { FallbackReason, Impact } from '@/lib/core/schemas'
 import { renderIn } from './render'
 
-const impact = (over: Partial<Impact> = {}): Impact => ({ deltaCig: -0.6, deltaPct: -12, deltaUg: -90, exposureQuantified: true, co2Mode: 'none', deltaCo2g: null, co2Direction: null, ...over })
+const impact = (over: Partial<Impact> = {}): Impact => ({
+  deltaCig: -0.6,
+  deltaPct: -12,
+  deltaUg: -90,
+  exposureQuantified: true,
+  co2Mode: 'none',
+  deltaCo2g: null,
+  co2Direction: null,
+  ...over,
+})
 
 describe('BreathRing', () => {
   it('shows cigarettes to one decimal, and the WHO multiple in the fallback mode', () => {

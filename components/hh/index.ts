@@ -1,5 +1,4 @@
 export { SkyGradient } from './SkyGradient'
-export { WeatherSky } from './WeatherSky'
 export { SmogParticles } from './SmogParticles'
 export { SurfaceSheet, Section } from './SurfaceSheet'
 export { AqiHero } from './AqiHero'

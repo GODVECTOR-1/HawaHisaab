@@ -1,6 +1,5 @@
 'use client'
 import { useSearchParams } from 'next/navigation'
-import { WeatherSky } from '@/components/hh'
 import { useAppData } from '@/lib/app-data'
 import type { Band } from '@/lib/core/schemas'
 import { conditionOf } from '@/lib/weather'
@@ -19,7 +18,3 @@ export function useSkyNow() {
   return { live, condition: conditionOf(code), isDay, band }
 }
 
-export function SkyBackdrop() {
-  const sky = useSkyNow()
-  return <WeatherSky band={sky.band} condition={sky.condition} isDay={sky.isDay} windKmh={sky.live?.windKmh ?? 0} />
-}

@@ -8,6 +8,7 @@
 // washes lean toward the cursor (or the last tap) while animating.
 
 import { useEffect, useRef } from 'react'
+import { afterSettle, softwareGl } from '@/lib/ambient'
 
 export type WatercolorParams = { wetness: number; pigment: number; scale: number; spread: number; blooms: number; granulation: number; edges: number; texture: number; paperWarmth: number; coverage: number; seed: number; angle: number; layers: number; technique: 'wash' | 'pools' | 'veil' }
 export type WatercolorRecipe = { stops: string[]; divs?: number[]; speed: number; startT: number; params: WatercolorParams }
@@ -198,15 +199,27 @@ export function Watercolor({ recipe = CANDY_SKY, className = '' }: { recipe?: Wa
       last = now
       draw(t0 + (now - start) / 1000 * perSecond)
     }
+    // Reduced motion: one sharp still frame. Otherwise the first frame at once, the loop once the page has settled (lib/ambient).
+    let disposed = false
+    // No GPU (software WebGL): the same still frame as reduced motion.
+    const still = softwareGl(gl)
     const run = () => {
       cancelAnimationFrame(raf)
-      if (motion.matches) { resize(1600); draw(t0) } else { resize(720); start = performance.now(); raf = requestAnimationFrame(loop) }
+      if (motion.matches || still) { resize(1600); draw(t0); return }
+      resize(720)
+      draw(t0)
+      void afterSettle().then(() => {
+        if (disposed || motion.matches || still) return
+        cancelAnimationFrame(raf)
+        start = performance.now()
+        raf = requestAnimationFrame(loop)
+      })
     }
-    const sizes = new ResizeObserver(() => { resize(motion.matches ? 1600 : 720); if (motion.matches) draw(t0) })
+    const sizes = new ResizeObserver(() => { resize(motion.matches || still ? 1600 : 720); if (motion.matches || still) draw(t0) })
     sizes.observe(canvas)
     motion.addEventListener('change', run)
     run()
-    return () => { cancelAnimationFrame(raf); sizes.disconnect(); motion.removeEventListener('change', run); removeEventListener('pointermove', onPointer); removeEventListener('pointerdown', onPointer) }
+    return () => { disposed = true; cancelAnimationFrame(raf); sizes.disconnect(); motion.removeEventListener('change', run); removeEventListener('pointermove', onPointer); removeEventListener('pointerdown', onPointer) }
   }, [recipe])
 
   return <div aria-hidden="true" className={`absolute inset-0 overflow-hidden ${className}`} style={{ background: `linear-gradient(160deg, ${recipe.stops.join(', ')})` }}>

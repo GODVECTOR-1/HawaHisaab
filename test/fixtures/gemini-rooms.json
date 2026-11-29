@@ -1,0 +1,332 @@
+[
+  {
+    "case": "room coach, example family",
+    "lang": "en",
+    "input": {
+      "lang": "en",
+      "air": {
+        "band": "very_poor"
+      },
+      "sources": {
+        "cookingFuel": "lpg_png",
+        "indoorSources": [
+          "incense"
+        ]
+      },
+      "rooms": [
+        {
+          "key": "r1",
+          "name": "Bedroom",
+          "kind": "bedroom",
+          "indoorPm25Now": 119,
+          "band": "poor",
+          "minutesToSafe": 18,
+          "ventilateNow": false,
+          "bestVentilationHour": "15:00",
+          "hasPurifier": true,
+          "windowHabit": "mostly_closed",
+          "candidateActions": [
+            {
+              "id": "purifier_bedroom_night",
+              "label": "Run the purifier in Bedroom 21:00-07:00"
+            }
+          ]
+        },
+        {
+          "key": "r2",
+          "name": "Dadi's room",
+          "kind": "bedroom",
+          "indoorPm25Now": 119,
+          "band": "poor",
+          "minutesToSafe": null,
+          "ventilateNow": false,
+          "bestVentilationHour": "15:00",
+          "hasPurifier": false,
+          "windowHabit": "open_morning",
+          "candidateActions": [
+            {
+              "id": "ventilate_in_window",
+              "label": "Air the home for 30 minutes at 15:00 and keep windows shut otherwise"
+            }
+          ]
+        },
+        {
+          "key": "r3",
+          "name": "Living",
+          "kind": "living",
+          "indoorPm25Now": 119,
+          "band": "poor",
+          "minutesToSafe": null,
+          "ventilateNow": false,
+          "bestVentilationHour": "15:00",
+          "hasPurifier": false,
+          "windowHabit": "open_often",
+          "candidateActions": [
+            {
+              "id": "ventilate_in_window",
+              "label": "Air the home for 30 minutes at 15:00 and keep windows shut otherwise"
+            }
+          ]
+        }
+      ],
+      "householdActions": [
+        {
+          "id": "wet_mop",
+          "label": "Wet-mop floors instead of sweeping"
+        },
+        {
+          "id": "no_incense",
+          "label": "Skip incense this week"
+        }
+      ]
+    },
+    "raw": [
+      {
+        "rooms": [
+          {
+            "key": "r1",
+            "explanation": "Bedroom air is elevated due to trapped indoor dust, but keeping windows shut now will help. You can safely air the room around 15:00.",
+            "tips": [
+              {
+                "actionId": "purifier_bedroom_night",
+                "text": "Run the purifier in Bedroom 21:00-07:00"
+              }
+            ]
+          },
+          {
+            "key": "r2",
+            "explanation": "Dadi's room air stays warm and trapped because windows are shut. The room will not reach a safe level today with the windows shut, but airing at 15:00 helps.",
+            "tips": [
+              {
+                "actionId": "ventilate_in_window",
+                "text": "Air the home for 30 minutes at 15:00 and keep windows shut otherwise"
+              },
+              {
+                "actionId": "wet_mop",
+                "text": "Wet-mop floors instead of sweeping"
+              },
+              {
+                "actionId": "no_incense",
+                "text": "Skip incense this week"
+              }
+            ]
+          },
+          {
+            "key": "r3",
+            "explanation": "Living air holds lingering particles since windows are often open. The room will not reach a safe level today with the windows shut, but you can air out around 15:00.",
+            "tips": [
+              {
+                "actionId": "ventilate_in_window",
+                "text": "Air the home for 30 minutes at 15:00 and keep windows shut otherwise"
+              },
+              {
+                "actionId": "wet_mop",
+                "text": "Wet-mop floors instead of sweeping"
+              },
+              {
+                "actionId": "no_incense",
+                "text": "Skip incense this week"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "rooms": [
+          {
+            "key": "r1",
+            "explanation": "Bedroom has elevated PM2.5 levels because windows remain mostly closed and incense was used. Keep the windows shut for now and rely on the purifier.",
+            "tips": [
+              {
+                "actionId": "purifier_bedroom_night",
+                "text": "Run the purifier in Bedroom 21:00-07:00"
+              }
+            ]
+          },
+          {
+            "key": "r2",
+            "explanation": "Dadi's room has trapped dust and smoke from incense. Keep windows shut now and open them later around 15:00 when outdoor air improves.",
+            "tips": [
+              {
+                "actionId": "ventilate_in_window",
+                "text": "Air the home at 15:00 and keep windows shut otherwise"
+              },
+              {
+                "actionId": "no_incense",
+                "text": "Skip incense this week"
+              }
+            ]
+          },
+          {
+            "key": "r3",
+            "explanation": "Living will not reach a safe level today with windows shut due to indoor sources. Keep windows closed now and wet-mop to settle dust.",
+            "tips": [
+              {
+                "actionId": "wet_mop",
+                "text": "Wet-mop floors instead of sweeping"
+              },
+              {
+                "actionId": "ventilate_in_window",
+                "text": "Air the home at 15:00 and keep windows shut otherwise"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "valid": true
+  },
+  {
+    "case": "room coach, example family",
+    "lang": "hi",
+    "input": {
+      "lang": "hi",
+      "air": {
+        "band": "very_poor"
+      },
+      "sources": {
+        "cookingFuel": "lpg_png",
+        "indoorSources": [
+          "incense"
+        ]
+      },
+      "rooms": [
+        {
+          "key": "r1",
+          "name": "Bedroom",
+          "kind": "bedroom",
+          "indoorPm25Now": 119,
+          "band": "poor",
+          "minutesToSafe": 18,
+          "ventilateNow": false,
+          "bestVentilationHour": "15:00",
+          "hasPurifier": true,
+          "windowHabit": "mostly_closed",
+          "candidateActions": [
+            {
+              "id": "purifier_bedroom_night",
+              "label": "Run the purifier in Bedroom 21:00-07:00"
+            }
+          ]
+        },
+        {
+          "key": "r2",
+          "name": "Dadi's room",
+          "kind": "bedroom",
+          "indoorPm25Now": 119,
+          "band": "poor",
+          "minutesToSafe": null,
+          "ventilateNow": false,
+          "bestVentilationHour": "15:00",
+          "hasPurifier": false,
+          "windowHabit": "open_morning",
+          "candidateActions": [
+            {
+              "id": "ventilate_in_window",
+              "label": "Air the home for 30 minutes at 15:00 and keep windows shut otherwise"
+            }
+          ]
+        },
+        {
+          "key": "r3",
+          "name": "Living",
+          "kind": "living",
+          "indoorPm25Now": 119,
+          "band": "poor",
+          "minutesToSafe": null,
+          "ventilateNow": false,
+          "bestVentilationHour": "15:00",
+          "hasPurifier": false,
+          "windowHabit": "open_often",
+          "candidateActions": [
+            {
+              "id": "ventilate_in_window",
+              "label": "Air the home for 30 minutes at 15:00 and keep windows shut otherwise"
+            }
+          ]
+        }
+      ],
+      "householdActions": [
+        {
+          "id": "wet_mop",
+          "label": "Wet-mop floors instead of sweeping"
+        },
+        {
+          "id": "no_incense",
+          "label": "Skip incense this week"
+        }
+      ]
+    },
+    "raw": [
+      {
+        "rooms": [
+          {
+            "key": "r1",
+            "explanation": "Bedroom की हवा बाहर के धुएँ और अंदर जमी धूल के कारण खराब है। खिड़कियां बंद रखें और शाम 15:00 बजे ही खोलें।",
+            "tips": [
+              {
+                "actionId": "purifier_bedroom_night",
+                "text": "Run the purifier in Bedroom 21:00-07:00"
+              }
+            ]
+          },
+          {
+            "key": "r2",
+            "explanation": "Dadi's room में बाहर की हवा अंदर आने से PM2.5 बढ़ा है। खिड़कियां बंद रखें, यह आज सुरक्षित स्तर पर नहीं आ पाएगा।",
+            "tips": [
+              {
+                "actionId": "ventilate_in_window",
+                "text": "Air the home for 30 minutes at 15:00 and keep windows shut otherwise"
+              }
+            ]
+          },
+          {
+            "key": "r3",
+            "explanation": "Living में खिड़कियां अक्सर खुली रहने से PM2.5 बढ़ गया है। खिड़कियां बंद रखें और शाम 15:00 बजे ताजी हवा के लिए खोलें।",
+            "tips": [
+              {
+                "actionId": "ventilate_in_window",
+                "text": "Air the home for 30 minutes at 15:00 and keep windows shut otherwise"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "rooms": [
+          {
+            "key": "r1",
+            "explanation": "Bedroom में बाहरी हवा के कारण प्रदूषण है और खिड़कियाँ बंद रखना ही बेहतर है। 15:00 बजे हवा साफ होने पर ही खिड़कियाँ खोलें।",
+            "tips": [
+              {
+                "actionId": "purifier_bedroom_night",
+                "text": "Run the purifier in Bedroom 21:00-07:00"
+              }
+            ]
+          },
+          {
+            "key": "r2",
+            "explanation": "Dadi's room की हवा बाहर के खराब स्तर से जुड़ी है और खिड़कियाँ बंद रखने से ही राहत मिलेगी। यह कमरा आज खिड़कियाँ बंद रहने पर सुरक्षित स्तर तक नहीं पहुँच पाएगा।",
+            "tips": [
+              {
+                "actionId": "ventilate_in_window",
+                "text": "Air the home at 15:00 and keep windows shut otherwise"
+              }
+            ]
+          },
+          {
+            "key": "r3",
+            "explanation": "Living में बाहर की हवा आने से स्तर बढ़ा है, इसलिए खिड़कियाँ अभी बंद रखें। यह कमरा आज खिड़कियाँ बंद रहने पर सुरक्षित स्तर तक नहीं पहुँच पाएगा।",
+            "tips": [
+              {
+                "actionId": "ventilate_in_window",
+                "text": "Air the home at 15:00 and keep windows shut otherwise"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "valid": true
+  }
+]

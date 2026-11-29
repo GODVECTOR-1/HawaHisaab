@@ -90,6 +90,10 @@ const CLOCKS = [
 /** Devanagari digits → ASCII (०–९ → 0–9). */
 export const asciiDigits = (text: string) => text.replace(DEVANAGARI, d => String(d.charCodeAt(0) - 0x0966))
 /** True when the only digits left are in the allowed tokens and clock forms. */
+/** A "hi" answer has to be in Devanagari: the eval caught a Hindi request answered in English. */
+export const LANG_ERROR = 'lang is "hi": write every text in simple Hindi in Devanagari'
+export const inDevanagari = (text: string): boolean => /[ऀ-ॿ]/.test(text)
+
 export function numbersAllowed(text: string): boolean {
   const rest = CLOCKS.reduce((t, re) => t.replace(re, ' '), asciiDigits(text).replace(TOKENS, ' '))
   return !/\p{Nd}/u.test(rest)
@@ -129,6 +133,8 @@ export function validatePlan(raw: unknown, input: PlanInput): { ok: true; value:
     text(`household.${item.actionId}.text`, item.text)
     text(`household.${item.actionId}.why`, item.why)
   }
+  const all = [plan.headline, ...plan.members.flatMap(m => [m.summary, ...m.slots.flatMap(s => s.items.flatMap(i => [i.text, i.why]))])]
+  if (input.lang === 'hi' && !inDevanagari(all.join(' '))) errors.push(LANG_ERROR)
   if (errors.length) return { ok: false, errors }
   const fix = (s: string) => asciiDigits(s)
   return {

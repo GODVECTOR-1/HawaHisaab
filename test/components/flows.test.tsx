@@ -17,9 +17,15 @@ vi.mock('next/navigation', () => ({
     throw new Error('notFound')
   },
 }))
-vi.mock('next/link', () => ({ default: ({ href, children, ...rest }: AnchorHTMLAttributes<HTMLAnchorElement> & { children: ReactNode }) => <a href={String(href)} {...rest}>{children}</a> }))
+vi.mock('next/link', () => ({
+  default: ({ href, children, ...rest }: AnchorHTMLAttributes<HTMLAnchorElement> & { children: ReactNode }) => (
+    <a href={String(href)} {...rest}>
+      {children}
+    </a>
+  ),
+}))
 vi.mock('next/image', () => ({ default: (props: Record<string, unknown>) => <span data-image={String(props.src)} /> }))
-vi.mock('@/components/app/sky', () => ({ SkyBackdrop: () => null }))
+vi.mock('next/dynamic', () => ({ default: () => () => null }))
 vi.mock('@/components/hh/JellyRadio', () => ({ default: () => null }))
 vi.mock('@/lib/supabase/client', () => ({ supabase: () => ({ from: () => ({ update: () => ({ eq: async () => ({ error: null }) }) }) }) }))
 const edit = vi.hoisted(() => ({ deleteHousehold: vi.fn() }))
@@ -44,7 +50,23 @@ const household = {
   lang: 'en' as const,
   cookingFuel: 'lpg_png' as const,
   indoorSources: [],
-  members: [{ id: 'm1', nickname: 'Riya', avatar: '👩', ageGroup: '18_59' as const, conditions: [], commuteMode: 'auto' as const, commuteStart: '08:30', commuteMinutes: 45, commuteKm: 8, activity: 'none' as const, activityStart: null, activityMinutes: null, daytimeIndoors: 'office' as const }],
+  members: [
+    {
+      id: 'm1',
+      nickname: 'Riya',
+      avatar: '👩',
+      ageGroup: '18_59' as const,
+      conditions: [],
+      commuteMode: 'auto' as const,
+      commuteStart: '08:30',
+      commuteMinutes: 45,
+      commuteKm: 8,
+      activity: 'none' as const,
+      activityStart: null,
+      activityMinutes: null,
+      daytimeIndoors: 'office' as const,
+    },
+  ],
   rooms: [{ id: 'r1', name: 'Bedroom', kind: 'bedroom' as const, areaM2: 12, heightM: 2.8, purifierCadr: 180, windowHabit: 'mostly_closed' as const }],
 }
 vi.mock('@/lib/app-data', () => ({
@@ -99,7 +121,11 @@ describe('Delete my data (Settings)', () => {
 describe('Share (app header)', () => {
   async function shell() {
     const { AppShell } = await import('@/components/app/AppShell')
-    renderIn(<AppShell><p>page</p></AppShell>)
+    renderIn(
+      <AppShell>
+        <p>page</p>
+      </AppShell>,
+    )
     return screen.getAllByRole('button', { name: 'Share' })[0] as HTMLElement
   }
 

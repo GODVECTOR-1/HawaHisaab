@@ -7,6 +7,7 @@
 
 import * as React from "react"
 import { useEffect, useRef } from "react"
+import { afterSettle, softwareGl } from "@/lib/ambient"
 import { FRAG_SRC, VERT_SRC } from "./shaders/cloud-sky"
 
 // ponytail: soft clouds look the same at 1x, and the shader is the heaviest thing on the page;
@@ -261,11 +262,22 @@ export function CloudSky(props: CloudSkyProps) {
             raf = requestAnimationFrame(loop)
         }
         // Reduced motion: one still frame, redrawn only when the weather or the size changes.
+        // Otherwise the first frame at once and the loop once the page has settled (lib/ambient).
+        let disposed = false
+        // No GPU (software WebGL): one still frame, like reduced motion.
+        const still = softwareGl(gl)
         const start = () => {
             cancelAnimationFrame(raf)
-            if (motion.matches) { last = performance.now(); draw(last) } else raf = requestAnimationFrame(loop)
+            last = performance.now()
+            draw(last)
+            if (motion.matches || still) return
+            void afterSettle().then(() => {
+                if (disposed || motion.matches) return
+                cancelAnimationFrame(raf)
+                raf = requestAnimationFrame(loop)
+            })
         }
-        redrawRef.current = () => { if (motion.matches) draw(performance.now()) }
+        redrawRef.current = () => { if (motion.matches || still) draw(performance.now()) }
 
         const track = (e: PointerEvent) => {
             const r = canvas.getBoundingClientRect()
@@ -286,6 +298,7 @@ export function CloudSky(props: CloudSkyProps) {
 
         // Never loseContext(): StrictMode's mount -> cleanup -> mount would reuse a force-lost one.
         return () => {
+            disposed = true
             cancelAnimationFrame(raf)
             window.removeEventListener("pointermove", track)
             document.documentElement.removeEventListener("pointerleave", onLeave)

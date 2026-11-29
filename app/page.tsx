@@ -12,7 +12,7 @@ import { useLanguage } from '@/lib/i18n'
 export default function WelcomePage() {
   const { t, lang } = useLanguage()
   const showDeletedToast = useSearchParams().get('toast') === 'data-deleted'
-  return <main className="relative isolate flex min-h-[100dvh] flex-col overflow-hidden text-ink dark:text-white">
+  return <main id="main" className="relative isolate flex min-h-[100dvh] flex-col overflow-hidden text-ink dark:text-white">
     {/* Candy Sky watercolor; dimmed in dark mode (globals.css .welcome-sky) so light text stays readable. */}
     <Watercolor className="welcome-sky -z-10" />
     <header className="flex items-center justify-between gap-3 px-5 pb-3 pt-[max(1.25rem,env(safe-area-inset-top))] sm:px-10">

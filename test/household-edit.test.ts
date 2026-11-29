@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AirResponse, PlanResponse } from '../lib/core/schemas'
 import { exampleFamily } from '../lib/example-family'
@@ -61,10 +62,13 @@ describe('saveHousehold', () => {
     ])
   })
 
-  it('deleteHousehold deletes the household (cascade) and signs out', async () => {
+  it('deleteHousehold deletes the household (cascade), clears this device\'s cached air and habits, and signs out', async () => {
     const { deleteHousehold } = await import('../lib/household-edit')
+    for (const key of ['hh-last-air', 'hh-habits-m1', 'hh-theme']) localStorage.setItem(key, '1')
     await deleteHousehold('h1')
     expect(calls).toEqual(['delete households h1', 'signOut'])
+    // This device's traces go too; the theme stays.
+    expect(Object.keys(localStorage)).toEqual(['hh-theme'])
   })
 })
 

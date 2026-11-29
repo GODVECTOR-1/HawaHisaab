@@ -11,7 +11,7 @@ export default function StatusPage() {
     ['data.gov.in configured', env.cpcbConfigured],
   ] as const
   return (
-    <main className="mx-auto max-w-md p-8">
+    <main id="main" className="mx-auto max-w-md p-8">
       <h1 className="text-2xl font-extrabold">Status</h1>
       <dl className="mt-4 space-y-2">
         {rows.map(([label, configured]) => (

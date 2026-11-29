@@ -10,7 +10,7 @@
  --color-background: var(--paper); --color-foreground: var(--ink); --color-border: var(--line); --color-ring: var(--focus);
  --font-sans: var(--font-jakarta);
 }
-:root { --ember: oklch(0.55 0.16 45); --good-delta: oklch(0.48 0.12 155); --ink: oklch(0.21 0.03 260); --paper: oklch(0.99 0.005 200); --line: oklch(0.88 0.015 210); --focus: oklch(0.52 0.10 190); --clean-deep: oklch(0.52 0.10 190); --sky-neutral-a: oklch(0.91 0.02 225); --sky-neutral-b: oklch(0.95 0.015 205); --sky-neutral-c: oklch(0.97 0.01 165); color-scheme:light; }
+:root { --ember: oklch(0.55 0.16 45); --good-delta: oklch(0.42 0.12 155); --ink: oklch(0.21 0.03 260); --paper: oklch(0.99 0.005 200); --line: oklch(0.88 0.015 210); --focus: oklch(0.52 0.10 190); --clean-deep: oklch(0.46 0.10 190); --sky-neutral-a: oklch(0.91 0.02 225); --sky-neutral-b: oklch(0.95 0.015 205); --sky-neutral-c: oklch(0.97 0.01 165); color-scheme:light; }
 .dark { --ember: oklch(0.78 0.14 60); --good-delta: oklch(0.8 0.13 155); --ink: oklch(0.96 0.01 200); --paper: oklch(0.17 0.03 260); --line: oklch(1 0 0 / 13%); --focus: oklch(0.72 0.12 185); --clean-deep: oklch(0.78 0.12 185); --sky-neutral-a: oklch(0.34 0.02 225); --sky-neutral-b: oklch(0.25 0.015 205); --sky-neutral-c: oklch(0.20 0.01 165); color-scheme:dark; }
 * { box-sizing:border-box; }
 html { min-height:100%; scroll-behavior:smooth; }
@@ -34,6 +34,8 @@ button,a,[tabindex] { touch-action:manipulation; }
 /* Behind the WebGL sky: a solid colour in the sky's tone, so light text keeps its contrast when WebGL is off (and axe, which
    cannot read canvas pixels, measures against the right colour). */
 html[data-sky="dark"] body { background-color: #1c2431; }
+/* Over a dark sky, light-theme glass turns grey and dark text loses contrast: make it nearly opaque (still frosted). */
+html[data-sky="dark"]:not(.dark) { --glass-bg: color-mix(in oklch, var(--paper) 92%, transparent); --glass-soft-bg: color-mix(in oklch, var(--paper) 82%, transparent); }
 html[data-sky="dark"] .sky-text { color: #fff; }
 html[data-sky="dark"] .sky-text :is(.text-ink, .text-ink\/80, .text-ink\/65) { color: rgb(255 255 255 / .9); }
 html[data-sky="dark"] .sky-text .border-ink\/10 { border-color: rgb(255 255 255 / .28); }

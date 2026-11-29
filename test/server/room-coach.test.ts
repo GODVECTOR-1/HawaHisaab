@@ -3,6 +3,7 @@ import { NextRequest } from 'next/server'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { RoomCoachResponse, type AirResponse } from '../../lib/core/schemas'
 import type { RoomCoachInput } from '../../lib/server/room-ai'
+import { LANG_ERROR } from '../../lib/server/plan-ai'
 import { validateRooms } from '../../lib/server/room-ai'
 
 // POST /api/room-coach with a fake Gemini, a fake Supabase (RLS = only the session's households exist) and warm air.
@@ -217,6 +218,11 @@ describe('POST /api/room-coach', () => {
     expect(validateRooms({ rooms: [{ ...ok.rooms[0], explanation: 'Room 2 is safe in 20 minutes.' }] }, input).ok).toBe(false)
     expect(validateRooms({ rooms: [{ ...ok.rooms[0], tips: [{ actionId: 'commute_metro', text: 'x' }] }] }, input).ok).toBe(false)
     expect(validateRooms({ rooms: [] }, input)).toMatchObject({ ok: false, errors: ['rooms: r1 is missing'] })
+    // A Hindi request answered in English fails (the room's own name does not count as Hindi).
+    const hi = { ...input, lang: 'hi', rooms: input.rooms.map(r => ({ ...r, name: 'कमरा' })) } satisfies RoomCoachInput
+    const english = { rooms: [{ ...ok.rooms[0], explanation: 'कमरा clears with the purifier.' }] }
+    expect(validateRooms(english, hi)).toMatchObject({ ok: false, errors: [LANG_ERROR] })
+    expect(validateRooms({ rooms: [{ ...ok.rooms[0], explanation: 'कमरा प्यूरीफ़ायर से साफ़ होगा।' }] }, hi).ok).toBe(true)
   })
 
   it('roomId narrows to that room; an unknown room or another household is 404', async () => {

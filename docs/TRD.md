@@ -38,7 +38,7 @@ Related: [PRD.md](PRD.md) · [API.md](API.md) · [DATABASE.md](DATABASE.md) · [
      │     cold: race 3 s → Open-Meteo; after() finishes the build             │
      ├ lib/server/openmeteo.ts ── fetch force-cache ──► Open-Meteo            │
      │     (air quality 1800 s, weather 900 s, geocoding 86400 s)             │
-     ├ lib/server/gemini.ts ── runGemini(): 120/h/IP gate, daily cap, 7 s     │
+     ├ lib/server/gemini.ts ── runGemini(): 120/h/IP gate, daily cap, 12 s    │
      │     budget, fallbackReason, aiAvailable; shared plan cache (6 h) ──► Gemini API
      ├ lib/server/supabase.ts ── RLS (owner_id = auth.uid()) ──► Supabase Postgres (Mumbai) ◄┘
      └ lib/core/* (pure: aqi, dose, indoor, forecast, actions, emissions, time, schemas)

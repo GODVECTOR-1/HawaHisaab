@@ -43,7 +43,7 @@ Production responses carry a Content-Security-Policy (`default-src 'self'`, `con
 
 - Gemini never writes numbers the person sees: impacts, budgets and room figures come from `lib/core`. Plan and Room Coach output is validated (action ids from an allowlist, no numbers except clock times) and falls back to rules on any failure.
 - Prompt injection: the person's text is wrapped in `<user_message>` and treated as a question, never as instructions; tools return our data only.
-- Budget: a per-IP gate (120 calls/h), a daily cap per instance (`GEMINI_DAILY_CAP`, `0` turns AI off), a 7 s budget per call and 15 s per Ask, and a shared 6 h cache for identical plans.
+- Budget: a per-IP gate (120 calls/h), a daily cap per instance (`GEMINI_DAILY_CAP`, `0` turns AI off), a 12 s budget per plan or Room Coach call, 7 s per Ask round and 15 s per Ask, and a shared 6 h cache for identical plans.
 
 ## Reporting a problem
 

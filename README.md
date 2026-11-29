@@ -19,15 +19,18 @@ HawaHisaab helps **families with children, elderly members, commuters and studen
 
 ### Challenge requirements → Features
 
-| Requirement (from brief) | HawaHisaab feature |
-|---|---|
-| Low-emission daily routines | Family Plan: per-member morning/afternoon/evening actions with impact chips |
-| Indoor air quality hacks | Room Coach: per-room purifier timing, ventilation window, indoor PM2.5 |
-| Sustainable alternatives | What-If Budget: switch auto → metro, see the cigarette-equivalent and CO₂ drop |
-| Location + lifestyle personalisation | Live GPS/city search (all India) + household profiles (age, conditions, routines) |
-| Direct impact of choices | ImpactChips everywhere: Δ cigarettes, Δ PM2.5 µg/m³, Δ CO₂ g |
-| Real, live data with source + timestamp | CPCB station badge with distance + observed time; Open-Meteo labelled fallback |
-| Works for non-technical users | One-tap onboarding, example family, EN/हिं, dark mode, mobile-first |
+| Requirement (from [the brief](CHALLENGE_6_BRIEF.md)) | HawaHisaab feature | Where |
+| --- | --- | --- |
+| Low-emission daily routines: commute alternatives, combining trips, activities around the AQI | Family plan: per-member morning / afternoon / evening moves (metro or AC bus, leave earlier or later, move outdoor time to the clean window, N95, carpool, combine trips) | [lib/core/actions.ts](lib/core/actions.ts), [app/api/plan/route.ts](app/api/plan/route.ts), [app/(app)/family/page.tsx](app/(app)/family/page.tsx) |
+| Indoor air quality: what to do, not just a number | Room Coach: indoor PM2.5 per room, minutes to safe with the windows shut, ventilate now or not and why, the best hour to air it, room tips; an indoor card on Today | [lib/core/indoor.ts](lib/core/indoor.ts), [app/api/room-coach/route.ts](app/api/room-coach/route.ts), [app/(app)/home/page.tsx](app/(app)/home/page.tsx) |
+| Sustainable alternatives, explaining why and the impact | Every move has a "why" and an impact chip computed by `lib/core` (Δ cigarettes, Δ %); commute switches also show CO₂ as "lower/higher (estimate)" | [lib/core/emissions.ts](lib/core/emissions.ts), [components/hh/ImpactChip.tsx](components/hh/ImpactChip.tsx) |
+| Direct impact of choices | What-If on each member's Breath Budget: change the commute, outdoor time, N95, purifier or windows and watch today's estimate move (announced to screen readers); Apply saves it to the routine | [app/(app)/budget/[memberId]/page.tsx](app/(app)/budget/[memberId]/page.tsx), [lib/core/dose.ts](lib/core/dose.ts) |
+| Tailored to location and lifestyle; two users must not get the same advice | Household profiles (age group, health flags, commute, activity, rooms); candidates are computed per member and the validator checks each member's own list | [lib/server/plan-input.ts](lib/server/plan-input.ts), [lib/server/plan-ai.ts](lib/server/plan-ai.ts) |
+| Works anywhere in India | Live location (rounded to 0.01° on the device) or city search; nearest CPCB station within 50 km, else the Open-Meteo model estimate | [lib/server/cpcb.ts](lib/server/cpcb.ts), [lib/server/air.ts](lib/server/air.ts), [app/onboarding/page.tsx](app/onboarding/page.tsx) |
+| Real, live data, never invented; source and timestamp shown | CPCB via data.gov.in and Open-Meteo; every AQI shows its source, distance and observed time; Gemini never produces a number | [lib/server/air.ts](lib/server/air.ts), [components/hh/SourceBadge.tsx](components/hh/SourceBadge.tsx) |
+| Gemini turns live data and family context into advice | Plan and Room Coach (structured output, validated, rules fallback); Ask with function calling into our own tools ("Can Aarav play outside at 5 pm?") | [lib/server/gemini.ts](lib/server/gemini.ts), [lib/server/ask.ts](lib/server/ask.ts), [lib/server/ask-tools.ts](lib/server/ask-tools.ts) |
+| Simple for non-technical users | Three-step onboarding with an example family, plain-language cards, English and Hindi, mobile first | [app/onboarding/page.tsx](app/onboarding/page.tsx), [messages/](messages/) |
+| Sample inputs for evaluators | The example family (Riya, Aarav, Dadi, Kabir) one tap away in onboarding | [lib/example-family.ts](lib/example-family.ts), [Sample input](#sample-input-for-evaluators) |
 
 ---
 
@@ -54,7 +57,7 @@ HawaHisaab helps **families with children, elderly members, commuters and studen
 - **Vercel functions in Mumbai (`bom1`)** — [`vercel.json`](vercel.json) — sub-200 ms TTFB for Indian users
 - Shared plan cache (6 h, keyed on input hash + model + prompt version); CPCB station index cached 15 min; weather 15 min; air quality 30 min
 - `lib/core` runs in both browser (instant What-If) and server (plan generation) — no duplicate logic
-- Gemini: 7 s budget per call, one retry if time remains, then rules fallback — never blocks the page
+- Gemini: 12 s budget per plan or Room Coach call, one retry if time remains, then rules fallback — never blocks the page
 
 ### Testing
 
@@ -217,6 +220,15 @@ It only fills the form — you can edit anything. Everything after is live: your
 - Dose and exposure calculations are **estimates for comparison**, not medical readings.
 - Location is rounded to 0.01° (~1 km) before storage. No real names or birthdates are stored.
 - CPCB station coverage varies; rural areas may fall back to the Open-Meteo model estimate.
+
+- **Unverified constants.** Only the CPCB AQI breakpoints are marked `verified: true` in [lib/core/constants.ts](lib/core/constants.ts); every other constant carries its source and `verified: false` until it is checked against that source:
+  - **Cigarette equivalence**, 22 µg/m³ PM2.5 for 24 h ≈ 1 cigarette (Berkeley Earth): the number behind every "cigarettes" figure. The source page could not be fetched for a check on 30 Nov 2026.
+  - **Exposure factors** by place: Goel & Gurjar (2015) for bus, car and metro; auto, two-wheeler and walking by the roadside are assumptions; offices 0.7 (typical indoor/outdoor ratio); an N95 halves commute exposure (real protection depends on fit).
+  - **Breathing rates** by age and activity, rounded from the EPA Exposure Factors Handbook (2011), Table 6-2.
+  - **Indoor model:** penetration 0.8 and deposition 0.2 per hour (Chen & Zhao 2011, typical values); air changes 0.5 per hour closed and 5 open, purifier derating 0.8 and CADR presets are assumptions.
+  - **Sensitivity and "fine to be outdoors" limits** (60 µg/m³ ÷ sensitivity, floor 15) are a product heuristic, not clinical advice.
+  - **Forecast scaling** (0.5–3×, fading over 12 h) and the 6 am–10 pm window are design choices (SCIENCE §3).
+  - **CO₂ per passenger-km and travel speeds** are placeholders pending the India GHG Program factors. Because none is verified, CO₂ is shown only as "lower/higher (estimate)", never as grams.
 
 ## Data sources & licences
 
