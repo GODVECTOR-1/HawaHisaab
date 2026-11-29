@@ -15,5 +15,5 @@ const themeScript = "try{var t=localStorage.getItem('hh-theme');document.documen
 // The language lives in a cookie so the server renders the same language the browser will (no mismatch, no English flash).
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
  const lang = (await cookies()).get('hh-lang')?.value === 'hi' ? 'hi' : 'en'
- return <html lang={lang} suppressHydrationWarning><head><script dangerouslySetInnerHTML={{ __html: themeScript }} /></head><body className={`${jakarta.variable} ${devanagari.variable} antialiased`}><LanguageProvider initialLang={lang}><Suspense fallback={null}>{children}</Suspense></LanguageProvider>{process.env.NODE_ENV === 'production' && <Analytics />}</body></html>
+ return <html lang={lang} data-scroll-behavior="smooth" suppressHydrationWarning><head><script dangerouslySetInnerHTML={{ __html: themeScript }} /></head><body className={`${jakarta.variable} ${devanagari.variable} antialiased`}><LanguageProvider initialLang={lang}><Suspense fallback={null}>{children}</Suspense></LanguageProvider>{process.env.NODE_ENV === 'production' && <Analytics />}</body></html>
 }

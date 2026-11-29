@@ -1,6 +1,6 @@
 'use client'
 import Link from 'next/link'
-import { useEffect, useState } from 'react'
+import { useState, useSyncExternalStore } from 'react'
 import { Tabs } from '@base-ui/react/tabs'
 import { ArrowRight, ChevronDown, CircleCheck, CircleX, Clock, FlaskConical, House } from 'lucide-react'
 import { ImpactChip, PlanStatusChip } from '@/components/hh'
@@ -10,13 +10,13 @@ import { memberById, planResponse } from '@/lib/household'
 type Slot = 'morning' | 'afternoon' | 'evening'
 const slots: Slot[] = ['morning', 'afternoon', 'evening']
 const slotNow = (): Slot => { const hour = new Date().getHours(); return hour < 12 ? 'morning' : hour < 17 ? 'afternoon' : 'evening' }
+const noSubscribe = () => () => {}
 
 export default function FamilyPage() {
   const { t } = useLanguage()
   const [toggled, setToggled] = useState<Record<string, boolean>>({})
-  const [current, setCurrent] = useState<Slot | null>(null)
-  // The clock is read after mount: the server renders in UTC, the phone is in IST.
-  useEffect(() => setCurrent(slotNow()), [])
+  // The clock is read on the client only (null while server-rendering): the server renders in UTC, the phone is in IST.
+  const current = useSyncExternalStore(noSubscribe, slotNow, () => null)
   return <div className="mx-auto max-w-5xl space-y-6 pt-2">
     <header className="sky-text">
       <h1 className="text-3xl font-extrabold tracking-tight">{t('family.title')}</h1>
@@ -26,10 +26,10 @@ export default function FamilyPage() {
 
     <Tabs.Root defaultValue={planResponse.members[0].memberId}>
       <Tabs.List aria-label={t('family.members')} className="flex gap-2 overflow-x-auto p-1">
-        {planResponse.members.map(({ memberId }) => { const person = memberById(memberId)!; return <Tabs.Tab key={memberId} value={memberId} className="glass-soft inline-flex min-h-12 shrink-0 items-center gap-2 rounded-full px-4 text-sm font-extrabold transition-colors hover:border-clean/60 data-[active]:border-ink data-[active]:bg-ink data-[active]:text-paper dark:data-[active]:bg-paper dark:data-[active]:text-ink"><span className="text-lg" aria-hidden="true">{person.avatar}</span>{person.nickname}</Tabs.Tab> })}
+        {planResponse.members.map(({ memberId }) => { const person = memberById(memberId); if (!person) return null; return <Tabs.Tab key={memberId} value={memberId} className="glass-soft inline-flex min-h-12 shrink-0 items-center gap-2 rounded-full px-4 text-sm font-extrabold transition-colors hover:border-clean/60 data-[active]:border-ink data-[active]:bg-ink data-[active]:text-paper dark:data-[active]:bg-paper dark:data-[active]:text-ink"><span className="text-lg" aria-hidden="true">{person.avatar}</span>{person.nickname}</Tabs.Tab> })}
       </Tabs.List>
 
-      {planResponse.members.map(member => { const person = memberById(member.memberId)!; return <Tabs.Panel key={member.memberId} value={member.memberId} className="mt-5 focus-visible:outline-none">
+      {planResponse.members.map(member => { const person = memberById(member.memberId); if (!person) return null; return <Tabs.Panel key={member.memberId} value={member.memberId} className="mt-5 focus-visible:outline-none">
         <div className="glass flex flex-col gap-4 rounded-3xl p-5 sm:flex-row sm:items-start sm:justify-between">
           <div className="min-w-0 flex-1"><p className="text-xs font-extrabold uppercase tracking-wider text-clean-deep">{person.nickname}</p><p className="mt-1 text-lg font-bold leading-snug">{member.summary}</p></div>
           <Link href={`/budget/${member.memberId}`} className="glass-soft inline-flex min-h-11 shrink-0 items-center gap-2 self-start rounded-full px-4 text-sm font-extrabold transition hover:shadow">{t('today.budgetLink', { name: person.nickname })}<ArrowRight size={15} aria-hidden="true" /></Link>

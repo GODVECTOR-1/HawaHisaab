@@ -8,11 +8,12 @@ export function useTween(target: number, ms = 600) {
   useEffect(() => {
     const from = current.current
     if (from === target) return
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { current.current = target; setShown(target); return }
+    // Reduced motion: the first frame lands on the target.
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     const start = performance.now()
     let frame = 0
     const tick = (now: number) => {
-      const p = Math.min(1, (now - start) / ms)
+      const p = reduce ? 1 : Math.min(1, (now - start) / ms)
       current.current = from + (target - from) * (1 - Math.pow(1 - p, 3))
       setShown(current.current)
       if (p < 1) frame = requestAnimationFrame(tick)

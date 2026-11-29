@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { useEffect, useState } from 'react'
+import { useSearchParams } from 'next/navigation'
 import { ArrowRight } from 'lucide-react'
 import { LangToggle } from '@/components/hh'
 import { ThemeToggle } from '@/components/hh/ThemeToggle'
@@ -10,8 +10,7 @@ import { useLanguage } from '@/lib/i18n'
 
 export default function WelcomePage() {
   const { t, lang } = useLanguage()
-  const [showDeletedToast, setShowDeletedToast] = useState(false)
-  useEffect(() => { setShowDeletedToast(new URLSearchParams(window.location.search).get('toast') === 'data-deleted') }, [])
+  const showDeletedToast = useSearchParams().get('toast') === 'data-deleted'
   return <main className="relative isolate flex min-h-[100dvh] flex-col overflow-hidden text-ink dark:text-white">
     {/* Candy Sky watercolor; dimmed in dark mode (globals.css .welcome-sky) so light text stays readable. */}
     <Watercolor className="welcome-sky -z-10" />

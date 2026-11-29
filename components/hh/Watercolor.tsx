@@ -127,9 +127,11 @@ export function Watercolor({ recipe = CANDY_SKY, className = '' }: { recipe?: Wa
     const canvas = ref.current
     const gl = canvas?.getContext('webgl', { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: 'low-power' })
     if (!canvas || !gl) return // the CSS gradient behind the canvas stays visible
-    const program = gl.createProgram()!
+    const program = gl.createProgram()
+    if (!program) return
     for (const [kind, source] of [[gl.VERTEX_SHADER, 'attribute vec2 position; void main(){gl_Position=vec4(position,0.0,1.0);}'], [gl.FRAGMENT_SHADER, FRAGMENT]] as const) {
-      const shader = gl.createShader(kind)!
+      const shader = gl.createShader(kind)
+      if (!shader) return
       gl.shaderSource(shader, source); gl.compileShader(shader)
       if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) { console.warn('Watercolor shader:', gl.getShaderInfoLog(shader)); return }
       gl.attachShader(program, shader); gl.deleteShader(shader)

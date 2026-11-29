@@ -304,9 +304,10 @@ const SoftAurora = ({
     opacity: clamp(opacity, 0, 1),
   }
   const settingsRef = useRef(settings)
-  settingsRef.current = settings
 
+  // Declared before the render-loop effect, so the loop always reads this render's settings.
   useEffect(() => {
+    settingsRef.current = settings
     wakeRef.current?.()
   })
 

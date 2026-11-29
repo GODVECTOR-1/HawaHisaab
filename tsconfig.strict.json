@@ -1,0 +1,9 @@
+// New code (engine, server, routes, scripts, tests) is held to noUncheckedIndexedAccess now.
+// ponytail: v0 screens and their mocks join when AG-12a deletes the mocks; then move the flag into tsconfig.json and delete this file.
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "noUncheckedIndexedAccess": true },
+  "include": ["next-env.d.ts", "*.ts", "*.mts", "lib/core/**/*.ts", "lib/server/**/*.ts", "lib/env.ts", "app/api/**/*.ts", "scripts/**/*.ts", "test/**/*.ts"],
+  // The mock route imports lib/household.ts (a v0 mock); AG-7 replaces it.
+  "exclude": ["node_modules", "app/api/places/route.ts"]
+}

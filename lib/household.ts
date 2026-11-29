@@ -76,7 +76,7 @@ export const mockRooms = [
 
 const budgets: Record<string, { cigToday: number; ugToday: number; twa: number }> = { [riya]: { cigToday: 2.9, ugToday: 2340, twa: 131 }, [aarav]: { cigToday: 1.4, ugToday: 1150, twa: 118 }, [dadi]: { cigToday: 2.1, ugToday: 1600, twa: 142 }, [kabir]: { cigToday: 1.9, ugToday: 1720, twa: 126 } }
 /** The What-If baseline for a member: the same numbers the Budget page starts from. */
-export const baseFor = (memberId: string): Base => { const member = memberById(memberId)!; return { cig: budgets[memberId].cigToday, ug: budgets[memberId].ugToday, mode: member.commuteMode, shares: member.shares, rooms: mockRooms.map(room => room.name) } }
+export const baseFor = (memberId: string): Base => { const member = memberById(memberId); if (!member) throw new Error(`no mock member ${memberId}`); return { cig: budgets[memberId].cigToday, ug: budgets[memberId].ugToday, mode: member.commuteMode, shares: member.shares, rooms: mockRooms.map(room => room.name) } }
 /** Impact of one plan action, computed by the same simulate() the What-If uses, so chips and What-If agree. */
 const sim = (memberId: string, actionId: string) => { const base = baseFor(memberId); return simulate(base, presetFor(actionId, startChoices(base))).impact }
 

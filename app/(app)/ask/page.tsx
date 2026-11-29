@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import { useSearchParams } from 'next/navigation'
 import { ArrowUp, Bot, UserRound } from 'lucide-react'
 import { SourceBadge } from '@/components/hh'
 import { useLanguage } from '@/lib/i18n'
@@ -8,9 +9,8 @@ import { planResponse, airResponse } from '@/lib/household'
 
 type Message={role:'user'|'assistant';text:string;source?:boolean}
 export default function AskPage(){
- const {t}=useLanguage();const [messages,setMessages]=useState<Message[]>([]);const [input,setInput]=useState('');const [typing,setTyping]=useState(false);const [refusal,setRefusal]=useState<'offtopic'|'diagnosis'|null>(null);const endRef=useRef<HTMLDivElement>(null);const [state,setState]=useState<string|null>(null)
- useEffect(()=>{setState(new URLSearchParams(window.location.search).get('state'))},[])
- useEffect(()=>{if(state==='typing'){setTyping(true);const id=window.setTimeout(()=>setTyping(false),6000);return()=>window.clearTimeout(id)}if(state==='refusal-offtopic')setRefusal('offtopic');if(state==='refusal-diagnosis')setRefusal('diagnosis')},[state])
+ const {t}=useLanguage();const state=useSearchParams().get('state');const [messages,setMessages]=useState<Message[]>([]);const [input,setInput]=useState('');const [typing,setTyping]=useState(state==='typing');const [refusal,setRefusal]=useState<'offtopic'|'diagnosis'|null>(state==='refusal-offtopic'?'offtopic':state==='refusal-diagnosis'?'diagnosis':null);const endRef=useRef<HTMLDivElement>(null)
+ useEffect(()=>{if(state!=='typing')return;const id=window.setTimeout(()=>setTyping(false),6000);return()=>window.clearTimeout(id)},[state])
  useEffect(()=>{endRef.current?.scrollIntoView({block:'end',behavior:'smooth'})},[messages,typing])
  const send=(value=input)=>{const text=value.trim();if(!text||typing)return;setMessages(prev=>[...prev,{role:'user',text}]);setInput('');setTyping(true);window.setTimeout(()=>{const diag=/diagnos|symptom|medicine|treatment/i.test(text);const off=/weather|recipe|politic|stock|movie/i.test(text);const answer=diag?t('ask.refuseDiagnosis'):off?t('ask.refuseOfftopic'):text.toLowerCase().includes('window')?t('ask.windowAnswer'):text.toLowerCase().includes('walk')?t('ask.walkAnswer'):t('ask.playAnswer');setMessages(prev=>[...prev,{role:'assistant',text:answer,source:!diag&&!off}]);setTyping(false);setRefusal(diag?'diagnosis':off?'offtopic':null)},900)}
  const suggestions=['ask.suggestionPlay','ask.suggestionWalk','ask.suggestionWindow']

@@ -44,7 +44,10 @@ export default function JellyRadio({
   const mvs = useRef<MV[]>([])
   const applied = useRef(at)
   const cfg = useRef({ swell, barge, shrink, jelly, bounce, stagger, stiffness, reduce, count: list.length })
-  cfg.current = { swell, barge, shrink, jelly, bounce, stagger, stiffness, reduce, count: list.length }
+  // Declared before the layout effect that calls apply(), so apply() always reads this render's settings.
+  useLayoutEffect(() => {
+    cfg.current = { swell, barge, shrink, jelly, bounce, stagger, stiffness, reduce, count: list.length }
+  })
   const [h, font, px] = SIZES[size] ?? SIZES.md
   const itemsKey = list.map(it => it.value).join('|')
 
@@ -133,6 +136,7 @@ export default function JellyRadio({
   return (
     <div ref={groupRef} role="radiogroup" aria-label={ariaLabel} data-disabled={disabled ? '' : undefined} className={`jelly-radio${className ? ` ${className}` : ''}`}
       style={{ '--jr-chip': chipColor, '--jr-active': activeColor, '--jr-text': textColor, '--jr-active-text': activeTextColor, '--jr-gap': `${gap}px`, '--jr-radius': `${radius}px`, '--jr-h': `${h}px`, '--jr-font': `${font}px`, '--jr-px': `${px}px` } as CSSProperties}>
+      {/* eslint-disable-next-line react-hooks/refs -- each chip's motion values are created once on first render and keep their identity */}
       {list.map((it, i) => (
         <Chip key={it.value} mv={mvFor(i)} ref={el => { chipRefs.current[i] = el }} type="button" role="radio" aria-checked={i === at}
           tabIndex={i === at || (at < 0 && i === 0) ? 0 : -1} disabled={disabled || !!it.disabled} className="jelly-radio__chip" data-on={i === at ? 'true' : 'false'}

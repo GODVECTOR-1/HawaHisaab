@@ -1,7 +1,7 @@
 'use client'
 import Link from 'next/link'
 import { notFound, useParams, useSearchParams } from 'next/navigation'
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { ArrowLeft, Check, Sparkles } from 'lucide-react'
 import { BreathRing, ImpactChip, SkyGradient } from '@/components/hh'
 import { bandDetails } from '@/lib/aqi'
@@ -25,13 +25,14 @@ export default function BudgetPage() {
   const base = useMemo(() => baseFor(memberId), [memberId])
   const [choices, setChoices] = useState<Choices>(() => presetFor(preset, startChoices(base)))
   const [block, setBlock] = useState<DayBlock | null>(null)
-  const [saved, setSaved] = useState(false)
-  useEffect(() => setSaved(false), [choices])
+  // "Saved" holds only for the exact choices that were saved; any change makes a new object.
+  const [savedChoices, setSavedChoices] = useState<Choices | null>(null)
+  const saved = savedChoices === choices
   const result = simulate(base, choices)
   const shownCig = useTween(result.cig)
   const improvement = Math.min(1, Math.max(0, -result.deltaPct / 30))
   const set = (patch: Partial<Choices>) => setChoices(current => ({ ...current, ...patch }))
-  const apply = () => { sessionStorage.setItem(`hh-whatif-${memberId}`, JSON.stringify(choices)); setSaved(true) }
+  const apply = () => { sessionStorage.setItem(`hh-whatif-${memberId}`, JSON.stringify(choices)); setSavedChoices(choices) }
 
   return <div className="relative isolate">
     <SkyGradient band={airResponse.now.band} improvement={improvement} />

@@ -50,6 +50,7 @@ export function SourceBadge({ kind, name, distanceKm, observedAt, stale }: Sourc
         </span>
       )}
 
+      {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions -- backdrop click is a mouse shortcut; Esc closes the dialog natively */}
       <dialog
         ref={dialogRef}
         aria-labelledby="source-dialog-title"

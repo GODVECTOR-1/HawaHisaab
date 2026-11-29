@@ -15,7 +15,7 @@ export default function TodayPage() {
   const airUnavailable = state === 'no-air-data'
   const loading = state === 'loading'
   const weather = live && { temperature: live.tempC, humidity: live.humidityPct, wind: live.windKmh, direction: 'NW', source: 'Open-Meteo', condition, isDay }
-  const members = planResponse.members.map(member => ({ ...member, person: memberById(member.memberId)!, best: member.slots.flatMap(slot => slot.items).filter(item => item.kind === 'do').sort((a, b) => (a.impact.deltaCig ?? 0) - (b.impact.deltaCig ?? 0))[0] }))
+  const members = planResponse.members.flatMap(member => { const person = memberById(member.memberId); return person ? [{ ...member, person, best: member.slots.flatMap(slot => slot.items).filter(item => item.kind === 'do').sort((a, b) => (a.impact.deltaCig ?? 0) - (b.impact.deltaCig ?? 0))[0] }] : [] })
   const bedroom = mockRooms[0]
 
   return <div className="relative isolate">
