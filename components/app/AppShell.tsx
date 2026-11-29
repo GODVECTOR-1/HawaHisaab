@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import Image from 'next/image'
 import { usePathname, useRouter } from 'next/navigation'
 import { Suspense, useEffect, useState, type ReactNode } from 'react'
 import { Activity, Bot, House, Settings, Share2, Users } from 'lucide-react'
@@ -55,7 +56,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     {pathname.startsWith('/budget') ? <div aria-hidden="true" className="budget-blend fixed inset-0 -z-10" /> : <Suspense fallback={null}><SkyBackdrop /></Suspense>}
     <header className="sky-text relative z-20 mx-auto flex max-w-7xl items-center justify-between gap-2 px-4 py-3 sm:px-7">
       <Link href="/today" className="flex min-w-0 items-center gap-2.5" aria-label="HawaHisaab">
-        <img src="/logo.svg" alt="" width={40} height={40} className="size-10 shrink-0 rounded-[29%] shadow-md" />
+        <Image src="/logo.svg" alt="" width={40} height={40} className="size-10 shrink-0 rounded-[29%] shadow-md" />
         <span className="hidden min-w-0 min-[420px]:block"><span className="block truncate text-[11px] font-extrabold uppercase tracking-[.14em] text-ink/65">{household?.placeLabel ?? ''}</span><span className="block truncate text-sm font-extrabold">HawaHisaab</span></span>
       </Link>
       {nav('glass hidden rounded-full lg:block')}

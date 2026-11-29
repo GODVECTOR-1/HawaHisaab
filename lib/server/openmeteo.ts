@@ -1,6 +1,7 @@
 import 'server-only'
 import { z } from 'zod'
 import type { Place, Weather } from '../core/schemas'
+import { outbound } from './e2e-stubs'
 
 // Open-Meteo (no key; TRD §4): air quality 30 min, weather 15 min, geocoding 24 h, through Vercel's regional data cache.
 // Lat/lon are rounded to 0.1° in every URL so neighbours share cache entries (and Open-Meteo's per-IP limit).
@@ -19,7 +20,7 @@ export const istIso = (local: string) => `${local}:00+05:30`
 async function getJson<S extends z.ZodType>(url: string, revalidate: number, schema: S): Promise<z.output<S>> {
   let res: Response
   try {
-    res = await fetch(url, { cache: 'force-cache', next: { revalidate }, headers: { 'User-Agent': 'HawaHisaab/1.0' }, signal: AbortSignal.timeout(5000) })
+    res = await outbound(url, { cache: 'force-cache', next: { revalidate }, headers: { 'User-Agent': 'HawaHisaab/1.0' }, signal: AbortSignal.timeout(5000) })
   } catch (err) {
     throw new UpstreamError(err instanceof Error && err.name === 'TimeoutError' ? 'timeout' : 'network')
   }

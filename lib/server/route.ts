@@ -11,7 +11,7 @@ import { createSupabase } from './supabase'
 // One wrapper for every route (TRD §2, API.md): rate limit → 32 KB body cap → zod → session → handler → problem+json + one log line.
 
 export const REPO_URL = 'https://github.com/GODVECTOR-1/HawaHisaab'
-export const MAX_BODY_BYTES = 32768
+const MAX_BODY_BYTES = 32768
 
 const PROBLEMS: Record<ProblemCode, { status: number; title: string; fix: string }> = {
   BAD_REQUEST: { status: 400, title: 'Bad request', fix: 'Correct the listed fields and retry.' },
@@ -123,6 +123,10 @@ interface Options<S> {
 }
 type Route = (request: NextRequest) => Promise<Response>
 
+/**
+ * Wraps a route handler (TRD §2, API.md): per-IP rate limit, 32 KB body cap, zod input (query for GET, JSON body
+ * otherwise), the Supabase session for auth 'required', problem+json errors and one JSON log line per request.
+ */
 export function withRoute<S extends z.ZodType = z.ZodUndefined>(
   opts: Options<S> & { auth: 'required' },
   handler: (ctx: AuthedContext<z.output<S>>) => Promise<Response>,

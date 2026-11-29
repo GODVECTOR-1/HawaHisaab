@@ -13,7 +13,7 @@ export type WatercolorParams = { wetness: number; pigment: number; scale: number
 export type WatercolorRecipe = { stops: string[]; divs?: number[]; speed: number; startT: number; params: WatercolorParams }
 
 /** The recipe exactly as exported ("Candy Sky", Feral UI). */
-export const CANDY_SKY: WatercolorRecipe = {
+const CANDY_SKY: WatercolorRecipe = {
   stops: ['#579CEB', '#82BDF5', '#AAAFF6', '#C4B3FA'], divs: [0.25, 0.5, 0.75], speed: 15, startT: 25.33334,
   params: { wetness: 88, pigment: 38, scale: 46, spread: 36, blooms: 16, granulation: 14, edges: 18, texture: 12, paperWarmth: 2, coverage: 88, seed: 1873, angle: 280, layers: 8, technique: 'wash' },
 }
@@ -99,13 +99,14 @@ function layers(p: WatercolorParams, stops: string[], divs: number[] | undefined
   const rand = lcg(p.seed * 8191)
   const pig = absorption(stops)
   const edges = [0, ...(divs?.length === pig.length - 1 && divs.every((d, i) => Number.isFinite(d) && d >= (divs[i - 1] ?? 0) && d <= 1) ? divs : pig.slice(1).map((_, i) => (i + 1) / pig.length)), 1]
-  const widths = pig.map((_, i) => edges[i + 1] - edges[i])
-  const centres = pig.map((_, i) => (edges[i + 1] + edges[i]) * 0.5)
+  const edge = (i: number) => edges[i] ?? 0
+  const widths = pig.map((_, i) => edge(i + 1) - edge(i))
+  const centres = pig.map((_, i) => (edge(i + 1) + edge(i)) * 0.5)
   return Array.from({ length: p.layers }, (_, u) => {
     const pos = (u + 0.5) / p.layers
-    const weight = widths.map((w, i) => w * Math.exp(-0.5 * ((pos - centres[i]) / (0.13 + 0.2 / p.layers)) ** 2))
+    const weight = widths.map((w, i) => w * Math.exp(-0.5 * ((pos - (centres[i] ?? 0)) / (0.13 + 0.2 / p.layers)) ** 2))
     const total = Math.max(1e-8, weight.reduce((a, b) => a + b, 0))
-    const color = [0, 1, 2].map(ch => pig.reduce((sum, c, i) => sum + c[ch] * weight[i] / total, 0))
+    const color = [0, 1, 2].map(ch => pig.reduce((sum, c, i) => sum + (c[ch] ?? 0) * (weight[i] ?? 0) / total, 0))
     const phase = u * 1.71 + p.seed * 0.007
     const rot = (rand() - 0.5) * 2.5 + 0.12 * wave(t, 0.47, phase)
     const radius = (0.12 + p.coverage / 100 * 0.26) * (0.76 + rand() * 0.46)

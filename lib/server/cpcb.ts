@@ -6,6 +6,7 @@ import { aqiFromSubIndices } from '../core/aqi'
 import type { Pollutant } from '../core/constants'
 import { parseCpcbLastUpdate } from '../core/time'
 import { env } from '../env'
+import { outbound } from './e2e-stubs'
 
 // CPCB real-time AQI via data.gov.in (TRD §4). The feed's values are per-pollutant NAQI sub-indices (C-1).
 
@@ -14,7 +15,7 @@ const PAGE = 1000
 const MAX_PAGES = 20
 const MIN_RECORDS = 100
 const WAIT_MS = 3000
-export const MAX_KM = 50
+const MAX_KM = 50
 export const STALE_MS = 3 * 3_600_000
 
 export interface Station {
@@ -63,7 +64,7 @@ export async function buildStationIndex(): Promise<StationIndex> {
   if (!key) throw new Error('CPCB not configured')
   const records: z.output<typeof Page>['records'] = []
   for (let page = 0; page < MAX_PAGES; page++) {
-    const res = await fetch(pageUrl(key, page * PAGE), { cache: 'no-store', signal: AbortSignal.timeout(10_000) }).catch(() => null)
+    const res = await outbound(pageUrl(key, page * PAGE), { cache: 'no-store', signal: AbortSignal.timeout(10_000) }).catch(() => null)
     if (!res?.ok) throw new Error(`CPCB page ${page} failed (${res?.status ?? 'network'})`)
     const body = Page.safeParse(await res.json().catch(() => null))
     if (!body.success) throw new Error(`CPCB page ${page} has an unexpected body`)
@@ -118,7 +119,7 @@ export async function readIndex(): Promise<IndexRead> {
 }
 
 /** Great-circle distance in km (haversine, R = 6371 km). */
-export function haversineKm(lat1: number, lon1: number, lat2: number, lon2: number): number {
+function haversineKm(lat1: number, lon1: number, lat2: number, lon2: number): number {
   const rad = Math.PI / 180
   const a = Math.sin(((lat2 - lat1) * rad) / 2) ** 2 + Math.cos(lat1 * rad) * Math.cos(lat2 * rad) * Math.sin(((lon2 - lon1) * rad) / 2) ** 2
   return 2 * 6371 * Math.asin(Math.sqrt(a))

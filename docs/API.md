@@ -4,7 +4,7 @@ One Next.js app on Vercel (functions in `bom1`, Mumbai). The UI calls these rout
 
 **Auth:** the Supabase **cookie session**. Saving onboarding signs the person in anonymously. 🔒 routes run inside `withRoute({ auth: 'required' })`, which builds the server Supabase client from `request.cookies`, calls `auth.getUser()` and writes refreshed cookies to the response. There is no `Authorization` header.
 
-**Per-IP limits** (key `ipAddress(request) ?? 'local'`, IPv6 by /64 prefix; per function instance, best effort): `air` 120/h, `places` 120/h, `ask` 60/h, `health` 60/h → `429 RATE_LIMITED`. `plan` and `room-coach` have no route limit: their Gemini gate (120/h per IP, cache hits free) lives in `runGemini` and returns `200` with the rules output and `fallbackReason: 'limit'`.
+**Per-IP limits** (key `ipAddress(request) ?? 'local'`, IPv6 by /64 prefix; per function instance, best effort): `air` 120/h, `places` 120/h, `ask` 60/h, `health` 60/h, `plan` 240/h, `room-coach` 240/h → `429 RATE_LIMITED`. `plan` and `room-coach` also pass the Gemini gate (120/h per IP, cache hits free) inside `runGemini`, which bites first and returns `200` with the rules output and `fallbackReason: 'limit'`; their route limit only caps database and air reads.
 
 **Body cap:** 32 KB measured on the bytes read (not `Content-Length`) → `413`.
 

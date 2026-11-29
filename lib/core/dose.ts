@@ -13,8 +13,6 @@ export interface Block {
   /** Extra multiplier on the block's concentration, e.g. an N95 on the commute. */
   filter?: number
 }
-/** A member as stored in the members table (supabase/migrations/0001_init.sql). */
-export type MemberProfile = MemberDraft & { id: string; sort: number }
 export interface DayOptions { bedroomId?: string; homeRoomId?: string; maskCommute?: boolean }
 /** Indoor PM2.5 per hour (24 values) for each room id, from indoor.ts roomHourly. */
 export type RoomSeries = Readonly<Record<string, readonly number[]>>
@@ -150,9 +148,11 @@ export function computeDay(blocks: readonly Block[], hourlyOutdoorPm25: readonly
   return { ...totalsUntil(MIN_PER_DAY), perBlock, soFar }
 }
 
-/** Display rounding (SCIENCE §8): cigarettes to 1 decimal, µg to the nearest 10, TWA to an integer (never −0). */
+/** Display rounding (SCIENCE §8): cigarettes to 1 decimal (never −0). */
 export const roundCig = (x: number) => Math.round(x * 10) / 10 + 0
+/** Display rounding (SCIENCE §8): inhaled µg to the nearest 10 (never −0). */
 export const roundUg = (x: number) => Math.round(x / 10) * 10 + 0
+/** A day's totals as the API's budget: cigarettes to 1 decimal, µg to the nearest 10, TWA to an integer. */
 export const toBudget = (t: Totals) => ({ cigToday: roundCig(t.cigarettes), ugToday: roundUg(t.inhaledUg), twa: Math.round(t.twa) + 0 })
 
 /** Sensitivity s = base(age) + Σ conditions (asthma/COPD +0.5, heart +0.5, pregnancy +0.4), capped at 2.5 (SCIENCE §5, heuristic). */

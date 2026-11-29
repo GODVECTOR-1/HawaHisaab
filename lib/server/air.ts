@@ -40,10 +40,7 @@ function modelNow(om: OmHourly, now: Date) {
   return result && { result, nowIndex, pm25Mean, pm25: series(om.pm2_5), times: om.time }
 }
 
-/**
- * CPCB when the nearest station is within 50 km and fresh (≤ 3 h), else the Open-Meteo estimate; a stale station is
- * still used when Open-Meteo is down. 502 AIR_UNAVAILABLE only when neither gives a band.
- */
+/** The air for one place: the API response, which source served it, and today's hourly series for lib/core. */
 export interface Air {
   air: AirResponse
   source: 'cpcb' | 'open-meteo'
@@ -51,6 +48,10 @@ export interface Air {
   day: number[] | null
 }
 
+/**
+ * CPCB when the nearest station is within 50 km and fresh (≤ 3 h), else the Open-Meteo estimate; a stale station is
+ * still used when Open-Meteo is down. 502 AIR_UNAVAILABLE only when neither gives a band.
+ */
 export async function getAir(lat: number, lon: number, now: Date): Promise<Air> {
   const [cpcb, om, weather] = await Promise.all([
     readIndex(),

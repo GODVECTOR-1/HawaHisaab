@@ -46,7 +46,7 @@ function toResponse(plan: AiPlan, ctx: PlanContext): Pick<PlanResponse, 'headlin
 }
 
 /** API.md POST /api/plan: the Family Air Plan for the session's household. Gemini failure → 200 with the rules plan. */
-export const POST = withRoute({ auth: 'required', input: PlanRequest }, async ({ input, supabase, request, log }) => {
+export const POST = withRoute({ auth: 'required', limit: { perHour: 240 }, input: PlanRequest }, async ({ input, supabase, request, log }) => {
   const now = new Date()
   const { data, error } = await supabase.from('households').select(HOUSEHOLD_SELECT).eq('id', input.householdId).maybeSingle()
   if (error) throw new RouteError('DB_UNAVAILABLE', 'Could not load the household.', { retryAfter: 5 })

@@ -11,7 +11,7 @@ import { RouteError, withRoute } from '@/lib/server/route'
 export const maxDuration = 30
 
 /** API.md POST /api/room-coach: per room, lib/core numbers plus Gemini's explanation and tips (rules on any failure). */
-export const POST = withRoute({ auth: 'required', input: RoomCoachRequest }, async ({ input, supabase, request, log }) => {
+export const POST = withRoute({ auth: 'required', limit: { perHour: 240 }, input: RoomCoachRequest }, async ({ input, supabase, request, log }) => {
   const now = new Date()
   const { data, error } = await supabase.from('households').select(HOUSEHOLD_SELECT).eq('id', input.householdId).maybeSingle()
   if (error) throw new RouteError('DB_UNAVAILABLE', 'Could not load the household.', { retryAfter: 5 })

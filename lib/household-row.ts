@@ -69,6 +69,7 @@ export type RoomRow = z.output<typeof RoomRow>
 
 export const bySort = <T extends { sort: number }>(rows: T[]) => [...rows].sort((a, b) => a.sort - b.sort)
 
+/** A members row → MemberDraft (camelCase, 'HH:mm' times, numeric columns as numbers). */
 export const toMember = (m: MemberRow): MemberDraft => ({
   nickname: m.nickname,
   avatar: m.avatar ?? '',
@@ -83,6 +84,7 @@ export const toMember = (m: MemberRow): MemberDraft => ({
   activityMinutes: m.activity_minutes,
   daytimeIndoors: m.daytime_indoors,
 })
+/** A rooms row → RoomDraft. */
 export const toRoom = (r: RoomRow): RoomDraft => ({
   name: r.name,
   kind: r.kind,

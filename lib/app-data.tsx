@@ -56,6 +56,7 @@ function toHousehold(row: HouseholdRow): Household {
   }
 }
 
+/** Loads the session's household once for all (app) pages, then air and the plan in parallel (see the file header). */
 export function AppDataProvider({ children }: { children: ReactNode }) {
   const router = useRouter()
   const { lang, setLang } = useLanguage()
@@ -154,6 +155,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
   return <AppDataContext.Provider value={value}>{children}</AppDataContext.Provider>
 }
 
+/** The app's data from AppDataProvider; throws outside it. */
 export function useAppData(): AppData {
   const value = useContext(AppDataContext)
   if (!value) throw new Error('useAppData must be used inside AppDataProvider')

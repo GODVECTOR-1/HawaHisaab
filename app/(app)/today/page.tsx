@@ -67,7 +67,7 @@ export default function TodayPage() {
 
         {members.length > 0 && <Section title={t('today.familyRings')}>
           <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-2 xl:grid-cols-4">{members.map(({ memberId, person, best, budget }, index) => <li key={memberId} className="rise-in" style={{ animationDelay: `${index * 90}ms` }}>
-            <Link href={`/budget/${memberId}`} aria-label={t('today.budgetLink', { name: person.nickname })} className="flex h-full min-w-0 flex-col items-center rounded-2xl bg-ink/[.03] p-3 text-center transition hover:bg-clean/10 dark:bg-white/5">
+            <Link href={`/budget/${memberId}`} className="flex h-full min-w-0 flex-col items-center rounded-2xl bg-ink/[.03] p-3 text-center transition hover:bg-clean/10 dark:bg-white/5">
               <span className="text-xl" aria-hidden="true">{person.avatar}</span><span className="mt-1 text-xs font-extrabold">{person.nickname}</span>
               <BreathRing interactive={false} size={104} value={noAir ? null : budget.cigToday} mode="cigarettes" max={4} label={t('today.cigarettes')} />
               <span className="mt-2 line-clamp-2 text-xs font-semibold">{best?.text}</span>

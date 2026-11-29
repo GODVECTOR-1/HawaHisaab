@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import Image from 'next/image'
 import { useSearchParams } from 'next/navigation'
 import { ArrowRight } from 'lucide-react'
 import { LangToggle } from '@/components/hh'
@@ -15,7 +16,7 @@ export default function WelcomePage() {
     {/* Candy Sky watercolor; dimmed in dark mode (globals.css .welcome-sky) so light text stays readable. */}
     <Watercolor className="welcome-sky -z-10" />
     <header className="flex items-center justify-between gap-3 px-5 pb-3 pt-[max(1.25rem,env(safe-area-inset-top))] sm:px-10">
-      <span className="inline-flex items-center gap-2.5 text-lg font-extrabold"><img src="/logo.svg" alt="" width={40} height={40} className="size-10 rounded-[29%] shadow-md" />HawaHisaab</span>
+      <span className="inline-flex items-center gap-2.5 text-lg font-extrabold"><Image src="/logo.svg" alt="" width={40} height={40} className="size-10 rounded-[29%] shadow-md" />HawaHisaab</span>
       <div className="flex items-center gap-1.5"><ThemeToggle /><LangToggle /></div>
     </header>
     {showDeletedToast && <p role="status" className="mx-auto mt-3 w-fit rounded-full bg-emerald-100 px-5 py-3 text-sm font-bold text-emerald-950">{t('settings.deletedToast')}</p>}

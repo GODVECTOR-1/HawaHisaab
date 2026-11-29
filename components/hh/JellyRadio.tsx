@@ -48,7 +48,7 @@ export default function JellyRadio({
   useLayoutEffect(() => {
     cfg.current = { swell, barge, shrink, jelly, bounce, stagger, stiffness, reduce, count: list.length }
   })
-  const [h, font, px] = SIZES[size] ?? SIZES.md
+  const [h, font, px] = SIZES[size] ?? [36, 13, 16] // md
   const itemsKey = list.map(it => it.value).join('|')
 
   const mvFor = (i: number) => {
@@ -117,7 +117,7 @@ export default function JellyRadio({
   const stepFrom = (i: number, dir: number) => {
     const n = list.length
     let j = i
-    for (let tries = 0; tries < n; tries++) { j = (j + dir + n) % n; if (!list[j].disabled) return j }
+    for (let tries = 0; tries < n; tries++) { j = (j + dir + n) % n; if (!list[j]?.disabled) return j }
     return i
   }
   const onKeyDown = (e: KeyboardEvent, i: number) => {

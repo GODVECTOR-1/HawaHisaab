@@ -3,6 +3,7 @@ import type { Band } from './core/schemas'
 /** Sky condition from Open-Meteo's WMO `weather_code`. */
 export type Condition = 'clear' | 'partly' | 'overcast' | 'fog' | 'drizzle' | 'rain' | 'storm' | 'snow'
 
+/** Sky condition for a WMO weather_code (Open-Meteo `weather_code`). */
 export function conditionOf(code: number): Condition {
   if (code <= 1) return 'clear'
   if (code === 2) return 'partly'

@@ -30,6 +30,10 @@ export class EnvError extends Error {
   readonly code = 'ENV_INVALID'
 }
 
+/**
+ * Validates an environment against EnvSchema (blank values count as unset) and adds the *Configured flags. Throws
+ * EnvError (ENV_INVALID) naming each bad variable and its rule, never its value.
+ */
 export function parseEnv(source: Readonly<Record<string, string | undefined>>) {
   const picked = Object.fromEntries(Object.keys(EnvSchema.shape).map(key => [key, source[key]]))
   const result = EnvSchema.safeParse(picked)

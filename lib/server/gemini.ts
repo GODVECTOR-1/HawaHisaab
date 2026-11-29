@@ -13,6 +13,7 @@ import { unstable_cache } from 'next/cache'
 import type { FallbackReason, HealthResponse } from '../core/schemas'
 import { todayIst } from '../core/time'
 import { env } from '../env'
+import { stubModel } from './e2e-stubs'
 import { ipKey, overLimit } from './rate-limit'
 
 // runGemini: the one wrapper over @google/genai for plan, room-coach and ask (docs/AI.md: model, time budget, gates,
@@ -81,6 +82,7 @@ export type ModelRequest = Pick<GenerateContentParameters, 'contents'> & { confi
 
 /** The gates every Gemini use passes first (AI.md Gates): key and no recent auth error, daily cap left, 120/h per IP. */
 export function gate(ip: string | undefined, now = Date.now()): Failure | null {
+  if (env.e2eStubs) return null
   if (!env.GEMINI_API_KEY || authFailed(now)) return { reason: 'unavailable' }
   if (env.GEMINI_DAILY_CAP <= usedToday(now)) return { reason: 'cap' }
   if (overLimit(`gemini ${ipKey(ip)}`, GATE_PER_HOUR, now)) return { reason: 'limit' }
@@ -92,6 +94,10 @@ export function gate(ip: string | undefined, now = Date.now()): Failure | null {
  * against the daily cap. Maps every failure to a fallback reason (AI.md table); auth errors switch AI off for 10 min.
  */
 export async function callModel(request: ModelRequest, ms: number): Promise<{ res: GenerateContentResponse } | Failure> {
+  if (env.e2eStubs) {
+    const res = stubModel(request)
+    return res ? { res } : { reason: 'unavailable' }
+  }
   const key = env.GEMINI_API_KEY
   if (!key) return { reason: 'unavailable' }
   if (ms <= 0) return { reason: 'timeout' }

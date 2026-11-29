@@ -37,3 +37,7 @@ next-env.d.ts
 
 # test coverage reports (vitest --coverage)
 /coverage
+
+# Playwright
+/playwright-report
+/test-results
