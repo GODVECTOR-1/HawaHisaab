@@ -55,7 +55,9 @@ export interface Air {
 export async function getAir(lat: number, lon: number, now: Date): Promise<Air> {
   const [cpcb, om, weather] = await Promise.all([
     readIndex(),
-    fetchAirQuality(lat, lon).catch((err: unknown) => (err instanceof UpstreamError ? err : new UpstreamError('network'))),
+    fetchAirQuality(lat, lon).catch((err: unknown) =>
+      err instanceof UpstreamError ? err : new UpstreamError('network'),
+    ),
     fetchWeather(lat, lon),
   ])
   const index = 'index' in cpcb ? cpcb.index : null
@@ -69,10 +71,22 @@ export async function getAir(lat: number, lon: number, now: Date): Promise<Air> 
   let current: AirResponse['now']
   if (hit && station && (!stale || !model)) {
     const distanceKm = Math.round(hit.km * 10) / 10
-    current = { ...station, source: { kind: 'cpcb_station', name: `CPCB · ${hit.station.name}`, distanceKm, observedAt: hit.station.observedAt, stale } }
+    current = {
+      ...station,
+      source: {
+        kind: 'cpcb_station',
+        name: `CPCB · ${hit.station.name}`,
+        distanceKm,
+        observedAt: hit.station.observedAt,
+        stale,
+      },
+    }
   } else if (model) {
     const observedAt = istIso(model.times[model.nowIndex] ?? '')
-    current = { ...model.result, source: { kind: 'model_estimate', name: 'Open-Meteo (CAMS)', distanceKm: null, observedAt, stale: false } }
+    current = {
+      ...model.result,
+      source: { kind: 'model_estimate', name: 'Open-Meteo (CAMS)', distanceKm: null, observedAt, stale: false },
+    }
   } else {
     throw new RouteError('AIR_UNAVAILABLE', 'Neither CPCB nor Open-Meteo has air data for this place right now.', {
       retryAfter: 60,
@@ -97,19 +111,30 @@ export async function getAir(lat: number, lon: number, now: Date): Promise<Air> 
   let day: number[] | null = current.pm25 === null ? null : new Array<number>(24).fill(current.pm25)
   if (model) {
     // SCIENCE §3: anchor CAMS to the station's 24-h PM2.5 (like for like), fading over ~12 h.
-    const adjusted = adjustOutlook(model.pm25, usedCpcb ? scaleFactor(stationPm25 ?? null, model.pm25Mean) : 1, model.nowIndex)
+    const adjusted = adjustOutlook(
+      model.pm25,
+      usedCpcb ? scaleFactor(stationPm25 ?? null, model.pm25Mean) : 1,
+      model.nowIndex,
+    )
     for (let i = model.nowIndex; i < Math.min(adjusted.length, model.nowIndex + OUTLOOK_HOURS); i++) {
       const pm25 = adjusted[i] ?? NaN
-      if (Number.isFinite(pm25)) air.outlook.push({ time: istIso(model.times[i] ?? ''), pm25: Math.round(pm25), band: bandFromPm25(pm25) })
+      if (Number.isFinite(pm25))
+        air.outlook.push({ time: istIso(model.times[i] ?? ''), pm25: Math.round(pm25), band: bandFromPm25(pm25) })
     }
     // Windows still ahead today; from 22:00, tomorrow's.
     const hour = hourIst(now)
     const tomorrow = hour >= WINDOW_TO
     const today = adjusted.slice(model.nowIndex - hour, model.nowIndex - hour + 24)
     const known = today.filter(Number.isFinite)
-    if (today.length === 24 && known.length) day = today.map(v => (Number.isFinite(v) ? v : known.reduce((a, b) => a + b, 0) / known.length))
+    if (today.length === 24 && known.length)
+      day = today.map(v => (Number.isFinite(v) ? v : known.reduce((a, b) => a + b, 0) / known.length))
     const dayStart = model.nowIndex - hour + (tomorrow ? 24 : 0)
-    air.cleanWindows = cleanWindows(adjusted.slice(dayStart, dayStart + 24), DEFAULT_OK_LIMIT, tomorrow ? WINDOW_FROM : Math.max(WINDOW_FROM, hour), WINDOW_TO)
+    air.cleanWindows = cleanWindows(
+      adjusted.slice(dayStart, dayStart + 24),
+      DEFAULT_OK_LIMIT,
+      tomorrow ? WINDOW_FROM : Math.max(WINDOW_FROM, hour),
+      WINDOW_TO,
+    )
   }
   // One rounded series for the response and the plan, so the browser What-If reproduces the plan's impacts.
   day = day && day.map(v => Math.round(v * 10) / 10)

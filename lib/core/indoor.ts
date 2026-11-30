@@ -11,7 +11,13 @@ export interface RoomOptions {
   /** An hour in which windows open for 30 minutes (the hour's mean air-change rate is used). */
   ventilateHour?: number
 }
-export interface RoomState { indoorPm25Now: number; band: Band; minutesToSafe: number | null; ventilateNow: boolean; bestVentilationHour: number | null }
+export interface RoomState {
+  indoorPm25Now: number
+  band: Band
+  minutesToSafe: number | null
+  ventilateNow: boolean
+  bestVentilationHour: number | null
+}
 
 const { penetration, deposition, achClosed, achOpen, purifierDerating, safePm25 } = INDOOR
 const HOURS = 24
@@ -33,7 +39,11 @@ export function roomHourly(room: RoomInput, hourlyOutdoorPm25: readonly number[]
   const q = cleanAirRate(room)
   let c = NaN
   return hourlyOutdoorPm25.map((out, hour) => {
-    const ach = open.has(hour) ? achOpen.value : hour === options.ventilateHour ? (achOpen.value + achClosed.value) / 2 : achClosed.value
+    const ach = open.has(hour)
+      ? achOpen.value
+      : hour === options.ventilateHour
+        ? (achOpen.value + achClosed.value) / 2
+        : achClosed.value
     const lambda = lossRate(room, ach, purifier.has(hour) ? q : 0)
     const steady = (penetration.value * ach * out) / lambda
     if (Number.isNaN(c)) c = steady
@@ -48,7 +58,12 @@ export function roomHourly(room: RoomInput, hourlyOutdoorPm25: readonly number[]
  * Minutes until the room reaches `target` with the purifier on (if it has one) and windows closed:
  * t = ln((C0 − C_ss) / (T − C_ss)) / λ (SCIENCE §4). 0 if already there; null if C_ss ≥ T (unreachable).
  */
-export function minutesToSafe(room: RoomInput, cNow: number, cOut: number, target: number = safePm25.value): number | null {
+export function minutesToSafe(
+  room: RoomInput,
+  cNow: number,
+  cOut: number,
+  target: number = safePm25.value,
+): number | null {
   if (cNow <= target) return 0
   const lambda = lossRate(room, achClosed.value, cleanAirRate(room))
   const steady = (penetration.value * achClosed.value * cOut) / lambda
@@ -60,7 +75,11 @@ export function minutesToSafe(room: RoomInput, cNow: number, cOut: number, targe
 export const ventilateNow = (cIn: number, cOut: number): boolean => cOut < cIn
 
 /** Hour in [from, to) with the lowest outdoor PM2.5 (the best time to air the home), or null if none. */
-export function bestVentilationHour(hourly: readonly number[], from: number = FORECAST.value.windowFrom, to: number = FORECAST.value.windowTo): number | null {
+export function bestVentilationHour(
+  hourly: readonly number[],
+  from: number = FORECAST.value.windowFrom,
+  to: number = FORECAST.value.windowTo,
+): number | null {
   let best: number | null = null
   for (let h = Math.max(0, from); h < Math.min(to, hourly.length); h++) {
     const value = hourly[h] ?? NaN
@@ -70,7 +89,12 @@ export function bestVentilationHour(hourly: readonly number[], from: number = FO
 }
 
 /** The indoor card for one room at `nowHour` (0–23): level and band, minutes to safe, ventilate now, best hour later today. */
-export function roomState(room: RoomInput, hourlyOutdoorPm25: readonly number[], nowHour: number, options: RoomOptions = {}): RoomState {
+export function roomState(
+  room: RoomInput,
+  hourlyOutdoorPm25: readonly number[],
+  nowHour: number,
+  options: RoomOptions = {},
+): RoomState {
   const hour = Math.min(HOURS - 1, Math.max(0, Math.floor(nowHour)))
   const indoorPm25Now = roomHourly(room, hourlyOutdoorPm25, options)[hour] ?? 0
   const out = hourlyOutdoorPm25[hour] ?? 0

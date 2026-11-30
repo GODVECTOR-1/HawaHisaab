@@ -40,14 +40,27 @@ describe('validation', () => {
     const householdId = '0b6f5a52-4c1e-4c3a-9f0e-1a2b3c4d5e01'
     expect(S.PlanRequest.safeParse({ householdId, lang: 'hi' }).success).toBe(true)
     expect(S.PlanRequest.safeParse({ householdId: 'h1', lang: 'en' }).success).toBe(false)
-    expect(S.AskRequest.safeParse({ householdId, message: 'x'.repeat(1001), history: [], lang: 'en' }).success).toBe(false)
-    expect(S.AskRequest.safeParse({ householdId, message: 'hi', history: new Array(11).fill({ role: 'user', text: 'q' }), lang: 'en' }).success).toBe(false)
+    expect(S.AskRequest.safeParse({ householdId, message: 'x'.repeat(1001), history: [], lang: 'en' }).success).toBe(
+      false,
+    )
+    expect(
+      S.AskRequest.safeParse({
+        householdId,
+        message: 'hi',
+        history: new Array(11).fill({ role: 'user', text: 'q' }),
+        lang: 'en',
+      }).success,
+    ).toBe(false)
     expect(S.PlacesQuery.safeParse({ q: 'd' }).success).toBe(false)
   })
   it('Impact CO₂ fields must agree with co2Mode', () => {
     const base = { deltaCig: -0.4, deltaPct: -10, deltaUg: -300, exposureQuantified: true }
-    expect(S.Impact.safeParse({ ...base, co2Mode: 'qualitative', deltaCo2g: null, co2Direction: 'lower' }).success).toBe(true)
-    expect(S.Impact.safeParse({ ...base, co2Mode: 'qualitative', deltaCo2g: -40, co2Direction: 'lower' }).success).toBe(false)
+    expect(
+      S.Impact.safeParse({ ...base, co2Mode: 'qualitative', deltaCo2g: null, co2Direction: 'lower' }).success,
+    ).toBe(true)
+    expect(S.Impact.safeParse({ ...base, co2Mode: 'qualitative', deltaCo2g: -40, co2Direction: 'lower' }).success).toBe(
+      false,
+    )
     expect(S.Impact.safeParse({ ...base, co2Mode: 'number', deltaCo2g: null, co2Direction: null }).success).toBe(false)
   })
 })

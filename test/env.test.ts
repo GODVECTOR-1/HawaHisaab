@@ -10,19 +10,42 @@ describe('env', () => {
 
   it('runs with nothing set: secrets off, non-secrets defaulted', () => {
     const env = parseEnv({ GEMINI_API_KEY: '', GEMINI_DAILY_CAP: '' })
-    expect(env).toMatchObject({ GEMINI_MODEL: 'gemini-3.5-flash-lite', GEMINI_DAILY_CAP: 15, CPCB_RESOURCE_ID: '3b01bcb8-0b14-4abf-b6f2-c1bfd384ba69' })
-    expect(env).toMatchObject({ supabaseConfigured: false, geminiConfigured: false, cpcbConfigured: false, e2eStubs: false })
+    expect(env).toMatchObject({
+      GEMINI_MODEL: 'gemini-3.5-flash-lite',
+      GEMINI_DAILY_CAP: 15,
+      CPCB_RESOURCE_ID: '3b01bcb8-0b14-4abf-b6f2-c1bfd384ba69',
+    })
+    expect(env).toMatchObject({
+      supabaseConfigured: false,
+      geminiConfigured: false,
+      cpcbConfigured: false,
+      e2eStubs: false,
+    })
   })
 
   it('reports configured services', () => {
-    const env = parseEnv({ NEXT_PUBLIC_SUPABASE_URL: 'https://abc.supabase.co', NEXT_PUBLIC_SUPABASE_ANON_KEY: 'x'.repeat(40), GEMINI_API_KEY: 'g'.repeat(39), GEMINI_DAILY_CAP: '0' })
-    expect(env).toMatchObject({ supabaseConfigured: true, geminiConfigured: true, cpcbConfigured: false, GEMINI_DAILY_CAP: 0 })
+    const env = parseEnv({
+      NEXT_PUBLIC_SUPABASE_URL: 'https://abc.supabase.co',
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: 'x'.repeat(40),
+      GEMINI_API_KEY: 'g'.repeat(39),
+      GEMINI_DAILY_CAP: '0',
+    })
+    expect(env).toMatchObject({
+      supabaseConfigured: true,
+      geminiConfigured: true,
+      cpcbConfigured: false,
+      GEMINI_DAILY_CAP: 0,
+    })
   })
 
   it('throws ENV_INVALID naming each bad variable and its rule, never the value', () => {
     let error: unknown
     try {
-      parseEnv({ GEMINI_MODEL: 'gemini-flash-latest', GEMINI_DAILY_CAP: 'lots', NEXT_PUBLIC_SUPABASE_URL: 'secret-ish-value' })
+      parseEnv({
+        GEMINI_MODEL: 'gemini-flash-latest',
+        GEMINI_DAILY_CAP: 'lots',
+        NEXT_PUBLIC_SUPABASE_URL: 'secret-ish-value',
+      })
     } catch (e) {
       error = e
     }

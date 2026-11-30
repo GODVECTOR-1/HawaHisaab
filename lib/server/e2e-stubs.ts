@@ -8,10 +8,16 @@ import { env } from '../env'
 // the recorded fixtures in test/fixtures, moved to today's IST date so the E2E walk never goes stale. Supabase stays
 // real (the walk signs in anonymously and deletes its household at the end).
 
-const fixture = async (name: string): Promise<unknown> => JSON.parse(await readFile(`${process.cwd()}/test/fixtures/${name}`, 'utf8'))
+const fixture = async (name: string): Promise<unknown> =>
+  JSON.parse(await readFile(`${process.cwd()}/test/fixtures/${name}`, 'utf8'))
 const istDay = (offsetDays: number) => todayIst(new Date(Date.now() + offsetDays * 86_400_000))
 const hh = (h: number) => String(h).padStart(2, '0')
-const hourNow = () => Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kolkata', hour: '2-digit', hourCycle: 'h23' }).format(new Date()))
+const hourNow = () =>
+  Number(
+    new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kolkata', hour: '2-digit', hourCycle: 'h23' }).format(
+      new Date(),
+    ),
+  )
 
 async function stubbed(url: URL): Promise<unknown> {
   if (url.hostname === 'api.data.gov.in') {
@@ -53,7 +59,10 @@ export function stubModel(request: { contents: unknown; config: { tools?: unknow
   const contents = Array.isArray(request.contents) ? (request.contents as { parts?: Part[] }[]) : []
   const answered = contents.some(c => c.parts?.some(p => p.functionResponse))
   const reply = (parts: unknown[], extra: object) =>
-    ({ candidates: [{ content: { role: 'model', parts }, finishReason: 'STOP' }], ...extra }) as unknown as GenerateContentResponse
+    ({
+      candidates: [{ content: { role: 'model', parts }, finishReason: 'STOP' }],
+      ...extra,
+    }) as unknown as GenerateContentResponse
   if (answered) {
     const text = 'E2E stub: the air near you is poor right now, so play indoors and check again in the afternoon.'
     return reply([{ text }], { text, functionCalls: undefined })

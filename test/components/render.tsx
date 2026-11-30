@@ -23,4 +23,8 @@ export function stubMatchMedia(reduce = false) {
 
 /** render() inside LanguageProvider; as a wrapper, so rerender() keeps it. */
 export const renderIn = (ui: ReactElement, lang: Language = 'en') =>
-  render(ui, { wrapper: ({ children }: { children: ReactNode }) => <LanguageProvider initialLang={lang}>{children}</LanguageProvider> })
+  render(ui, {
+    wrapper: ({ children }: { children: ReactNode }) => (
+      <LanguageProvider initialLang={lang}>{children}</LanguageProvider>
+    ),
+  })

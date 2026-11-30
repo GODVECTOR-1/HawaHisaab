@@ -11,7 +11,8 @@ export interface AqiResult {
   subIndices: Partial<Record<Pollutant, number>>
 }
 
-const usable = (value: number | null | undefined): value is number => typeof value === 'number' && Number.isFinite(value) && value >= 0
+const usable = (value: number | null | undefined): value is number =>
+  typeof value === 'number' && Number.isFinite(value) && value >= 0
 const AQI_CAP = 500
 
 /**

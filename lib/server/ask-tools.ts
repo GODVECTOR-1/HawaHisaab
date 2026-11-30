@@ -33,19 +33,32 @@ const ACTION_IDS = [
 ] as const satisfies readonly ActionId[]
 
 export const TOOLS: FunctionDeclaration[] = [
-  { name: 'get_air_now', description: "The household's current 24-hour AQI, band, PM2.5, its source (name, observed time) and the weather." },
+  {
+    name: 'get_air_now',
+    description: "The household's current 24-hour AQI, band, PM2.5, its source (name, observed time) and the weather.",
+  },
   {
     name: 'get_outlook',
     description: 'Hourly PM2.5 forecast (adjusted, with bands, times in IST) and the cleanest windows today.',
-    parameters: { type: Type.OBJECT, properties: { hours: { type: Type.INTEGER, description: 'Hours ahead, 1-48 (default 24)' } } },
-  },
-  { name: 'get_household', description: 'The family members (key, nickname, age group, conditions, routine) and rooms. This household only.' },
-  {
-    name: 'simulate_choice',
-    description: "Today's computed effect of one action for one member: cigarettes, percent, inhaled PM2.5, CO2. Use it for 'what if' questions.",
     parameters: {
       type: Type.OBJECT,
-      properties: { member: { type: Type.STRING, description: 'The member key, e.g. m1' }, actionId: { type: Type.STRING, enum: [...ACTION_IDS] } },
+      properties: { hours: { type: Type.INTEGER, description: 'Hours ahead, 1-48 (default 24)' } },
+    },
+  },
+  {
+    name: 'get_household',
+    description: 'The family members (key, nickname, age group, conditions, routine) and rooms. This household only.',
+  },
+  {
+    name: 'simulate_choice',
+    description:
+      "Today's computed effect of one action for one member: cigarettes, percent, inhaled PM2.5, CO2. Use it for 'what if' questions.",
+    parameters: {
+      type: Type.OBJECT,
+      properties: {
+        member: { type: Type.STRING, description: 'The member key, e.g. m1' },
+        actionId: { type: Type.STRING, enum: [...ACTION_IDS] },
+      },
       required: ['member', 'actionId'],
     },
   },
@@ -71,7 +84,11 @@ export function tools(input: AskInput, sources: SourceInfo[]) {
       const { air } = await input.air()
       cite(air.now.source)
       // observedTime: the IST clock label to quote (the raw ISO stamp reads badly in an answer).
-      return { now: air.now, observedTime: formatClock(clockIst(new Date(air.now.source.observedAt)), input.lang), weather: air.weather }
+      return {
+        now: air.now,
+        observedTime: formatClock(clockIst(new Date(air.now.source.observedAt)), input.lang),
+        weather: air.weather,
+      }
     },
     async get_outlook(args: Record<string, unknown>) {
       const hours = z.coerce
@@ -98,15 +115,24 @@ export function tools(input: AskInput, sources: SourceInfo[]) {
           activityStart: m.activityStart,
           daytime: m.daytimeIndoors,
         })),
-        rooms: rooms.map(r => ({ key: r.id, name: r.name, kind: r.kind, hasPurifier: Boolean(r.purifierCadr), windowHabit: r.windowHabit })),
+        rooms: rooms.map(r => ({
+          key: r.id,
+          name: r.name,
+          kind: r.kind,
+          hasPurifier: Boolean(r.purifierCadr),
+          windowHabit: r.windowHabit,
+        })),
       }
     },
     async simulate_choice(args: Record<string, unknown>) {
       const who = members.find(m => m.key === args.member)
-      if (!who) return { error: `There is no member "${String(args.member)}" in this household. Use a key from get_household.` }
+      if (!who)
+        return { error: `There is no member "${String(args.member)}" in this household. Use a key from get_household.` }
       const { day } = await input.air()
       if (!day) return { error: 'No PM2.5 data for this place right now.' }
-      const found = candidateActions(who.member, rooms, { hourlyOutdoorPm25: day, fromHour: hourIst(input.now) }).find(a => a.id === args.actionId)
+      const found = candidateActions(who.member, rooms, { hourlyOutdoorPm25: day, fromHour: hourIst(input.now) }).find(
+        a => a.id === args.actionId,
+      )
       return found
         ? { applicable: true, label: found.label, impact: found.impact, ...(found.when ? { when: found.when } : {}) }
         : { applicable: false, note: 'This action does not apply to this member today, or saves too little to count.' }

@@ -10,13 +10,33 @@ export type Lang = z.infer<typeof Lang>
 export const Slot = z.enum(['morning', 'afternoon', 'evening'])
 export type Slot = z.infer<typeof Slot>
 
-export const FallbackReason = z.enum(['timeout', 'upstream', 'upstream_busy', 'unavailable', 'invalid_output', 'safety', 'limit', 'cap'])
+export const FallbackReason = z.enum([
+  'timeout',
+  'upstream',
+  'upstream_busy',
+  'unavailable',
+  'invalid_output',
+  'safety',
+  'limit',
+  'cap',
+])
 export type FallbackReason = z.infer<typeof FallbackReason>
 const RETRYABLE: ReadonlySet<FallbackReason> = new Set<FallbackReason>(['timeout', 'upstream', 'invalid_output'])
 /** Whether "Retry with AI" is offered: only for timeout/upstream/invalid_output, and only while AI is available (docs/AI.md, fallback reasons). */
-export const canRetry = (reason: FallbackReason | null, aiAvailable: boolean): boolean => aiAvailable && reason !== null && RETRYABLE.has(reason)
+export const canRetry = (reason: FallbackReason | null, aiAvailable: boolean): boolean =>
+  aiAvailable && reason !== null && RETRYABLE.has(reason)
 
-export const ProblemCode = z.enum(['BAD_REQUEST', 'UNAUTHENTICATED', 'NOT_FOUND', 'PAYLOAD_TOO_LARGE', 'RATE_LIMITED', 'AIR_UNAVAILABLE', 'PLACES_UNAVAILABLE', 'DB_UNAVAILABLE', 'INTERNAL'])
+export const ProblemCode = z.enum([
+  'BAD_REQUEST',
+  'UNAUTHENTICATED',
+  'NOT_FOUND',
+  'PAYLOAD_TOO_LARGE',
+  'RATE_LIMITED',
+  'AIR_UNAVAILABLE',
+  'PLACES_UNAVAILABLE',
+  'DB_UNAVAILABLE',
+  'INTERNAL',
+])
 export type ProblemCode = z.infer<typeof ProblemCode>
 
 // ── household (mirrors the CHECK constraints in supabase/migrations/0001_init.sql) ──
@@ -24,7 +44,17 @@ export const AgeGroup = z.enum(['0_4', '5_12', '13_17', '18_59', '60_plus'])
 export type AgeGroup = z.infer<typeof AgeGroup>
 export const Condition = z.enum(['asthma_copd', 'heart', 'pregnancy'])
 export type Condition = z.infer<typeof Condition>
-export const CommuteMode = z.enum(['none', 'walk', 'cycle', 'auto', 'two_wheeler', 'bus', 'car_open', 'car_ac', 'metro'])
+export const CommuteMode = z.enum([
+  'none',
+  'walk',
+  'cycle',
+  'auto',
+  'two_wheeler',
+  'bus',
+  'car_open',
+  'car_ac',
+  'metro',
+])
 export type CommuteMode = z.infer<typeof CommuteMode>
 export const ActivityKind = z.enum(['none', 'walk', 'play', 'sports', 'yoga_outdoor'])
 export type ActivityKind = z.infer<typeof ActivityKind>
@@ -83,25 +113,42 @@ export type HouseholdDraft = z.infer<typeof HouseholdDraft>
 
 // ── shared response pieces ──
 export const SourceInfo = z.object({
-  kind: z.enum(['cpcb_station', 'model_estimate']), name: z.string(), distanceKm: z.number().nullable(), observedAt: z.string(), stale: z.boolean(),
+  kind: z.enum(['cpcb_station', 'model_estimate']),
+  name: z.string(),
+  distanceKm: z.number().nullable(),
+  observedAt: z.string(),
+  stale: z.boolean(),
 })
 export type SourceInfo = z.infer<typeof SourceInfo>
 
 export const Weather = z.object({
-  tempC: z.number(), humidityPct: z.number(), windKmh: z.number(), windDirDeg: z.number(), precipMm: z.number(),
-  code: z.number().int(), isDay: z.boolean(), observedAt: z.string(),
+  tempC: z.number(),
+  humidityPct: z.number(),
+  windKmh: z.number(),
+  windDirDeg: z.number(),
+  precipMm: z.number(),
+  code: z.number().int(),
+  isDay: z.boolean(),
+  observedAt: z.string(),
 })
 export type Weather = z.infer<typeof Weather>
 
-export const Impact = z.object({
-  deltaCig: z.number().nullable(),
-  deltaPct: z.number().nullable(),
-  deltaUg: z.number().nullable(),
-  exposureQuantified: z.boolean(),
-  co2Mode: z.enum(['number', 'qualitative', 'none']),
-  deltaCo2g: z.number().nullable(),
-  co2Direction: z.enum(['lower', 'higher']).nullable(),
-}).refine(i => (i.co2Mode === 'number') === (i.deltaCo2g !== null) && (i.co2Mode === 'qualitative') === (i.co2Direction !== null), 'CO2 fields must match co2Mode')
+export const Impact = z
+  .object({
+    deltaCig: z.number().nullable(),
+    deltaPct: z.number().nullable(),
+    deltaUg: z.number().nullable(),
+    exposureQuantified: z.boolean(),
+    co2Mode: z.enum(['number', 'qualitative', 'none']),
+    deltaCo2g: z.number().nullable(),
+    co2Direction: z.enum(['lower', 'higher']).nullable(),
+  })
+  .refine(
+    i =>
+      (i.co2Mode === 'number') === (i.deltaCo2g !== null) &&
+      (i.co2Mode === 'qualitative') === (i.co2Direction !== null),
+    'CO2 fields must match co2Mode',
+  )
 export type Impact = z.infer<typeof Impact>
 
 // ── GET /api/air, /api/places, /api/health ──
@@ -111,7 +158,13 @@ export const AirQuery = z.object({
 })
 export const AirResponse = z.object({
   location: z.object({ lat: z.number(), lon: z.number(), label: z.string() }),
-  now: z.object({ aqi: z.number().nullable(), band: Band, dominant: z.string().nullable(), pm25: z.number().nullable(), source: SourceInfo }),
+  now: z.object({
+    aqi: z.number().nullable(),
+    band: Band,
+    dominant: z.string().nullable(),
+    pm25: z.number().nullable(),
+    source: SourceInfo,
+  }),
   outlook: z.array(z.object({ time: z.string(), pm25: z.number(), band: Band })),
   cleanWindows: z.array(z.object({ start: z.string(), end: z.string(), meanPm25: z.number(), leastBad: z.boolean() })),
   weather: Weather.nullable(),
@@ -127,15 +180,27 @@ export type Place = z.infer<typeof Place>
 export const PlacesResponse = z.object({ places: z.array(Place).max(10) })
 
 export const HealthResponse = z.object({
-  ok: z.boolean(), version: z.string(), cpcbAgeMin: z.number().nullable(),
-  aiAvailable: z.boolean(), aiReason: z.enum(['no_key', 'cap', 'auth']).nullable(),
+  ok: z.boolean(),
+  version: z.string(),
+  cpcbAgeMin: z.number().nullable(),
+  aiAvailable: z.boolean(),
+  aiReason: z.enum(['no_key', 'cap', 'auth']).nullable(),
 })
 export type HealthResponse = z.infer<typeof HealthResponse>
 
 // ── POST /api/plan ──
-export const PlanRequest = z.object({ householdId: z.uuid(), date: IsoDate.optional(), lang: Lang, force: z.boolean().optional() })
+export const PlanRequest = z.object({
+  householdId: z.uuid(),
+  date: IsoDate.optional(),
+  lang: Lang,
+  force: z.boolean().optional(),
+})
 export const PlanItem = z.object({
-  actionId: z.string(), kind: z.enum(['do', 'avoid']), text: z.string(), why: z.string(), impact: Impact,
+  actionId: z.string(),
+  kind: z.enum(['do', 'avoid']),
+  text: z.string(),
+  why: z.string(),
+  impact: Impact,
   when: z.object({ start: z.string(), end: z.string() }).optional(),
 })
 export type PlanItem = z.infer<typeof PlanItem>
@@ -149,12 +214,14 @@ export const PlanResponse = z.object({
   cached: z.boolean(),
   air: z.object({ band: Band, aqi: z.number().nullable() }),
   headline: z.string(),
-  members: z.array(z.object({
-    memberId: z.string(),
-    summary: z.string(),
-    budget: z.object({ cigToday: z.number(), ugToday: z.number(), twa: z.number() }),
-    slots: z.array(z.object({ slot: Slot, items: z.array(PlanItem) })),
-  })),
+  members: z.array(
+    z.object({
+      memberId: z.string(),
+      summary: z.string(),
+      budget: z.object({ cigToday: z.number(), ugToday: z.number(), twa: z.number() }),
+      slots: z.array(z.object({ slot: Slot, items: z.array(PlanItem) })),
+    }),
+  ),
   household: z.array(z.object({ actionId: z.string(), text: z.string(), why: z.string(), impact: Impact })),
 })
 export type PlanResponse = z.infer<typeof PlanResponse>
@@ -165,13 +232,21 @@ export const RoomCoachResponse = z.object({
   generatedBy: z.enum(['gemini', 'rules']),
   fallbackReason: FallbackReason.nullable(),
   aiAvailable: z.boolean(),
-  rooms: z.array(z.object({
-    roomId: z.string(), name: z.string(), kind: z.string(), indoorPm25Now: z.number(), band: Band,
-    minutesToSafe: z.number().nullable(), // null = can't reach a safe level today
-    ventilateNow: z.boolean(), ventilateReason: z.string(), bestVentilationHour: z.string().nullable(),
-    explanation: z.string(),
-    tips: z.array(z.object({ actionId: z.string(), text: z.string(), impact: Impact })),
-  })),
+  rooms: z.array(
+    z.object({
+      roomId: z.string(),
+      name: z.string(),
+      kind: z.string(),
+      indoorPm25Now: z.number(),
+      band: Band,
+      minutesToSafe: z.number().nullable(), // null = can't reach a safe level today
+      ventilateNow: z.boolean(),
+      ventilateReason: z.string(),
+      bestVentilationHour: z.string().nullable(),
+      explanation: z.string(),
+      tips: z.array(z.object({ actionId: z.string(), text: z.string(), impact: Impact })),
+    }),
+  ),
 })
 export type RoomCoachResponse = z.infer<typeof RoomCoachResponse>
 
@@ -194,7 +269,12 @@ export type AskResponse = z.infer<typeof AskResponse>
 
 // ── RFC 9457 problem+json ──
 export const Problem = z.object({
-  type: z.string(), title: z.string(), status: z.number().int(), detail: z.string(), code: ProblemCode, fix: z.string(),
+  type: z.string(),
+  title: z.string(),
+  status: z.number().int(),
+  detail: z.string(),
+  code: ProblemCode,
+  fix: z.string(),
   retryAfter: z.number().optional(),
   issues: z.array(z.object({ path: z.string(), message: z.string() })).optional(),
   requestId: z.string(),

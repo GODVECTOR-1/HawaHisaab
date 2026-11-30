@@ -20,7 +20,12 @@ export const istIso = (local: string) => `${local}:00+05:30`
 async function getJson<S extends z.ZodType>(url: string, revalidate: number, schema: S): Promise<z.output<S>> {
   let res: Response
   try {
-    res = await outbound(url, { cache: 'force-cache', next: { revalidate }, headers: { 'User-Agent': 'HawaHisaab/1.0' }, signal: AbortSignal.timeout(5000) })
+    res = await outbound(url, {
+      cache: 'force-cache',
+      next: { revalidate },
+      headers: { 'User-Agent': 'HawaHisaab/1.0' },
+      signal: AbortSignal.timeout(5000),
+    })
   } catch (err) {
     throw new UpstreamError(err instanceof Error && err.name === 'TimeoutError' ? 'timeout' : 'network')
   }
@@ -66,7 +71,8 @@ const WeatherBody = z.object({
 
 /** Current weather for Today's line and sky. A failure gives null and never fails the request. */
 export async function fetchWeather(lat: number, lon: number): Promise<Weather | null> {
-  const current = 'temperature_2m,relative_humidity_2m,wind_speed_10m,wind_direction_10m,precipitation,weather_code,is_day'
+  const current =
+    'temperature_2m,relative_humidity_2m,wind_speed_10m,wind_direction_10m,precipitation,weather_code,is_day'
   const url = `https://api.open-meteo.com/v1/forecast?latitude=${round1(lat)}&longitude=${round1(lon)}&current=${current}&timezone=Asia%2FKolkata`
   try {
     const { current: c } = await getJson(url, 900, WeatherBody)
@@ -86,7 +92,9 @@ export async function fetchWeather(lat: number, lon: number): Promise<Weather | 
 }
 
 const GeoBody = z.object({
-  results: z.array(z.object({ name: z.string(), admin1: z.string().optional(), latitude: z.number(), longitude: z.number() })).optional(),
+  results: z
+    .array(z.object({ name: z.string(), admin1: z.string().optional(), latitude: z.number(), longitude: z.number() }))
+    .optional(),
 })
 const round2 = (x: number) => Math.round(x * 100) / 100
 
@@ -94,5 +102,7 @@ const round2 = (x: number) => Math.round(x * 100) / 100
 export async function searchPlaces(q: string): Promise<Place[]> {
   const url = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=10&countryCode=IN`
   const { results = [] } = await getJson(url, 86400, GeoBody)
-  return results.slice(0, 10).map(r => ({ name: r.name, admin1: r.admin1 ?? null, lat: round2(r.latitude), lon: round2(r.longitude) }))
+  return results
+    .slice(0, 10)
+    .map(r => ({ name: r.name, admin1: r.admin1 ?? null, lat: round2(r.latitude), lon: round2(r.longitude) }))
 }

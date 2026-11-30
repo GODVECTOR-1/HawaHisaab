@@ -21,7 +21,12 @@ const parseColor = (value: string): [number, number, number] | null => {
     return [0, 2, 4].map(index => parseInt(full.slice(index, index + 2), 16) / 255) as [number, number, number]
   }
   const rgb = /^rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)/i.exec(text)
-  if (rgb) return [rgb[1], rgb[2], rgb[3]].map(channel => clamp(parseFloat(channel ?? '0') / 255, 0, 1)) as [number, number, number]
+  if (rgb)
+    return [rgb[1], rgb[2], rgb[3]].map(channel => clamp(parseFloat(channel ?? '0') / 255, 0, 1)) as [
+      number,
+      number,
+      number,
+    ]
   return null
 }
 
@@ -72,11 +77,28 @@ const smoother = (t: number) => {
 }
 
 export type SoftAuroraProps = {
-  speed?: number; scale?: number; brightness?: number; color1?: string; color2?: string
-  noiseFrequency?: number; noiseAmplitude?: number; bandHeight?: number; bandSpread?: number; octaveDecay?: number; layerOffset?: number
-  colorSpeed?: number; spectrum?: number; tilt?: number
-  enableMouseInteraction?: boolean; mouseInfluence?: number; clickPulse?: boolean; intro?: boolean
-  lightMode?: boolean; opacity?: number; className?: string; style?: CSSProperties
+  speed?: number
+  scale?: number
+  brightness?: number
+  color1?: string
+  color2?: string
+  noiseFrequency?: number
+  noiseAmplitude?: number
+  bandHeight?: number
+  bandSpread?: number
+  octaveDecay?: number
+  layerOffset?: number
+  colorSpeed?: number
+  spectrum?: number
+  tilt?: number
+  enableMouseInteraction?: boolean
+  mouseInfluence?: number
+  clickPulse?: boolean
+  intro?: boolean
+  lightMode?: boolean
+  opacity?: number
+  className?: string
+  style?: CSSProperties
 }
 
 const SoftAurora = ({
@@ -247,7 +269,11 @@ const SoftAurora = ({
       gl.uniform1f(u('uBandSpread'), s.bandSpread)
       gl.uniform1f(u('uOctaveDecay'), s.octaveDecay)
       gl.uniform1f(u('uLayerOffset'), s.layerOffset)
-      gl.uniform2f(u('uShift'), (mouse.x - 0.5) * s.influence * (s.mouse ? 1 : 0), (mouse.y - 0.5) * s.influence * (s.mouse ? 1 : 0))
+      gl.uniform2f(
+        u('uShift'),
+        (mouse.x - 0.5) * s.influence * (s.mouse ? 1 : 0),
+        (mouse.y - 0.5) * s.influence * (s.mouse ? 1 : 0),
+      )
       gl.uniform4f(u('uCursor'), mouse.x * aspect, mouse.y, strength, 0)
       gl.uniform4fv(u('uPulses'), pulseData)
       gl.uniform1f(u('uSpectrum'), s.spectrum)
@@ -285,7 +311,11 @@ const SoftAurora = ({
       return {
         x: (event.clientX - rect.left) / Math.max(1, rect.width),
         y: 1 - (event.clientY - rect.top) / Math.max(1, rect.height),
-        inside: event.clientX >= rect.left && event.clientX <= rect.right && event.clientY >= rect.top && event.clientY <= rect.bottom,
+        inside:
+          event.clientX >= rect.left &&
+          event.clientX <= rect.right &&
+          event.clientY >= rect.top &&
+          event.clientY <= rect.bottom,
       }
     }
 

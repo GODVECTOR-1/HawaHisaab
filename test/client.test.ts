@@ -8,7 +8,9 @@ import { bySort, HouseholdRow, toMember, toRoom } from '../lib/household-row'
 import { buildPlanContext } from '../lib/server/plan-input'
 import { badgeProps, compass, topMoves } from '../lib/ui-format'
 
-const DAY = [215, 222, 228, 224, 210, 196, 188, 199, 207, 192, 170, 148, 126, 108, 96, 99, 112, 134, 162, 189, 206, 218, 226, 220]
+const DAY = [
+  215, 222, 228, 224, 210, 196, 188, 199, 207, 192, 170, 148, 126, 108, 96, 99, 112, 134, 162, 189, 206, 218, 226, 220,
+]
 
 // The example family as Supabase returns it after create_household.
 const row = HouseholdRow.parse({
@@ -49,7 +51,13 @@ const row = HouseholdRow.parse({
 
 describe('browser What-If vs server plan', () => {
   it("starts from the plan's budgets: same rows, same air series, same lib/core day model", () => {
-    const source = { kind: 'cpcb_station' as const, name: 'CPCB · Anand Vihar', distanceKm: 1, observedAt: '2026-11-29T11:00:00+05:30', stale: false }
+    const source = {
+      kind: 'cpcb_station' as const,
+      name: 'CPCB · Anand Vihar',
+      distanceKm: 1,
+      observedAt: '2026-11-29T11:00:00+05:30',
+      stale: false,
+    }
     const air: AirResponse = {
       location: { lat: 28.65, lon: 77.32, label: '' },
       now: { aqi: 300, band: 'poor', dominant: 'pm25', pm25: 117, source },
@@ -63,7 +71,9 @@ describe('browser What-If vs server plan', () => {
     const rooms = bySort(row.rooms).map(r => ({ id: r.id, ...toRoom(r) }))
     const context = { hourlyOutdoorPm25: DAY, fromHour: 12 }
     for (const [i, m] of bySort(row.members).entries()) {
-      expect(toBudget(evaluate(baseScenario(toMember(m)), rooms, context)), m.nickname).toEqual(server.members[i]?.budget)
+      expect(toBudget(evaluate(baseScenario(toMember(m)), rooms, context)), m.nickname).toEqual(
+        server.members[i]?.budget,
+      )
     }
   })
 })
@@ -78,7 +88,13 @@ describe('ui-format', () => {
     deltaCo2g: null,
     co2Direction: null,
   })
-  const item = (actionId: string, text: string, deltaCig: number, kind: 'do' | 'avoid' = 'do') => ({ actionId, kind, text, why: '', impact: impact(deltaCig) })
+  const item = (actionId: string, text: string, deltaCig: number, kind: 'do' | 'avoid' = 'do') => ({
+    actionId,
+    kind,
+    text,
+    why: '',
+    impact: impact(deltaCig),
+  })
   const member = (memberId: string, items: ReturnType<typeof item>[]) => ({
     memberId,
     summary: '',
@@ -96,25 +112,52 @@ describe('ui-format', () => {
       ],
     } as unknown as PlanResponse
     const moves = topMoves(plan)
-    expect([...moves.values()].map(m => m?.actionId)).toEqual(['purifier_bedroom_night', 'outdoor_to_indoor', 'purifier_bedroom_night'])
-    const avoidOnly = { members: [member('dadi', [item('no_incense', 'Skip incense', 0, 'avoid')])] } as unknown as PlanResponse
+    expect([...moves.values()].map(m => m?.actionId)).toEqual([
+      'purifier_bedroom_night',
+      'outdoor_to_indoor',
+      'purifier_bedroom_night',
+    ])
+    const avoidOnly = {
+      members: [member('dadi', [item('no_incense', 'Skip incense', 0, 'avoid')])],
+    } as unknown as PlanResponse
     expect(topMoves(avoidOnly).get('dadi')).toBeUndefined()
   })
 
   it('compass and badge props', () => {
     expect([0, 44, 46, 315, 359, 720, -45].map(compass)).toEqual(['N', 'NE', 'NE', 'NW', 'N', 'N', 'NW'])
     const badge = badgeProps(
-      { kind: 'cpcb_station', name: 'CPCB · Anand Vihar, Delhi - DPCC', distanceKm: 0.5, observedAt: '2026-11-29T12:00:00+05:30', stale: false },
+      {
+        kind: 'cpcb_station',
+        name: 'CPCB · Anand Vihar, Delhi - DPCC',
+        distanceKm: 0.5,
+        observedAt: '2026-11-29T12:00:00+05:30',
+        stale: false,
+      },
       'en',
     )
-    expect(badge).toEqual({ kind: 'cpcb_station', name: 'Anand Vihar, Delhi - DPCC', distanceKm: 0.5, observedAt: '12:00 pm', stale: false })
+    expect(badge).toEqual({
+      kind: 'cpcb_station',
+      name: 'Anand Vihar, Delhi - DPCC',
+      distanceKm: 0.5,
+      observedAt: '12:00 pm',
+      stale: false,
+    })
   })
 })
 
 describe('errorCopy', () => {
   const t = (key: string, vars?: Record<string, string | number>) => (vars ? `${key} ${JSON.stringify(vars)}` : key)
   const problem = (code: string, retryAfter?: number) =>
-    ({ type: '', title: '', status: 429, detail: '', code, fix: '', requestId: 'r', ...(retryAfter ? { retryAfter } : {}) }) as never
+    ({
+      type: '',
+      title: '',
+      status: 429,
+      detail: '',
+      code,
+      fix: '',
+      requestId: 'r',
+      ...(retryAfter ? { retryAfter } : {}),
+    }) as never
 
   it('maps each failure to UI copy; 429 names the wait in minutes', () => {
     expect(errorCopy(new ApiError(429, problem('RATE_LIMITED', 125)), t)).toBe('today.rateLimited {"minutes":3}')

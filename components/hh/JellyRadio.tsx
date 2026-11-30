@@ -3,7 +3,16 @@
 // HawaHisaab changes: a `nav` size with 44 px chips (touch targets), and `value=""` selects nothing
 // (used on pages that are not in the tab bar, such as Settings).
 
-import { forwardRef, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
+import {
+  forwardRef,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type KeyboardEvent,
+  type ReactNode,
+} from 'react'
 import { animate, motion, motionValue, useReducedMotion, useTransform, type MotionValue } from 'motion/react'
 import './JellyRadio.css'
 
@@ -11,27 +20,78 @@ type Item = { value: string; label: ReactNode; icon?: ReactNode; disabled?: bool
 type MV = { x: MotionValue<number>; sx: MotionValue<number>; sy: MotionValue<number> }
 
 const DEFAULT_ITEMS = ['Off', 'Low', 'Medium', 'High', 'Max']
-const SIZES: Record<string, [number, number, number]> = { sm: [28, 12, 12], md: [36, 13, 16], lg: [44, 14, 20], nav: [44, 13, 10] }
+const SIZES: Record<string, [number, number, number]> = {
+  sm: [28, 12, 12],
+  md: [36, 13, 16],
+  lg: [44, 14, 20],
+  nav: [44, 13, 10],
+}
 
-const spring = (k: number, m: number, bounce: number) => ({ type: 'spring' as const, stiffness: k, damping: 2 * Math.sqrt(k * m) * (1 - bounce), mass: m })
+const spring = (k: number, m: number, bounce: number) => ({
+  type: 'spring' as const,
+  stiffness: k,
+  damping: 2 * Math.sqrt(k * m) * (1 - bounce),
+  mass: m,
+})
 
-const Chip = forwardRef<HTMLButtonElement, { mv: MV; children: ReactNode } & React.ComponentProps<typeof motion.button>>(function Chip({ mv, children, ...rest }, ref) {
+const Chip = forwardRef<
+  HTMLButtonElement,
+  { mv: MV; children: ReactNode } & React.ComponentProps<typeof motion.button>
+>(function Chip({ mv, children, ...rest }, ref) {
   const transform = useTransform(() => `translateX(${mv.x.get()}px) scale(${mv.sx.get()}, ${mv.sy.get()})`)
-  return <motion.button ref={ref} style={{ transform }} {...rest}>{children}</motion.button>
+  return (
+    <motion.button ref={ref} style={{ transform }} {...rest}>
+      {children}
+    </motion.button>
+  )
 })
 
 export type JellyRadioProps = {
-  items?: (string | Item)[]; value?: string; defaultValue?: string; onChange?: (value: string, index: number) => void
-  chipColor?: string; activeColor?: string; textColor?: string; activeTextColor?: string
-  size?: keyof typeof SIZES; gap?: number; radius?: number; swell?: number; barge?: number; shrink?: number; jelly?: number; bounce?: number; stagger?: number; stiffness?: number
-  disabled?: boolean; ariaLabel?: string; className?: string
+  items?: (string | Item)[]
+  value?: string
+  defaultValue?: string
+  onChange?: (value: string, index: number) => void
+  chipColor?: string
+  activeColor?: string
+  textColor?: string
+  activeTextColor?: string
+  size?: keyof typeof SIZES
+  gap?: number
+  radius?: number
+  swell?: number
+  barge?: number
+  shrink?: number
+  jelly?: number
+  bounce?: number
+  stagger?: number
+  stiffness?: number
+  disabled?: boolean
+  ariaLabel?: string
+  className?: string
 }
 
 export default function JellyRadio({
-  items = DEFAULT_ITEMS, value, defaultValue, onChange,
-  chipColor = '#27272a', activeColor = '#f5f5f5', textColor = '#f5f5f5', activeTextColor = '#18181b',
-  size = 'md', gap = 8, radius = 18, swell = 0.2, barge = 6, shrink = 0.05, jelly = 1, bounce = 0.25, stagger = 22, stiffness = 580,
-  disabled = false, ariaLabel = 'Options', className = '',
+  items = DEFAULT_ITEMS,
+  value,
+  defaultValue,
+  onChange,
+  chipColor = '#27272a',
+  activeColor = '#f5f5f5',
+  textColor = '#f5f5f5',
+  activeTextColor = '#18181b',
+  size = 'md',
+  gap = 8,
+  radius = 18,
+  swell = 0.2,
+  barge = 6,
+  shrink = 0.05,
+  jelly = 1,
+  bounce = 0.25,
+  stagger = 22,
+  stiffness = 580,
+  disabled = false,
+  ariaLabel = 'Options',
+  className = '',
 }: JellyRadioProps) {
   const list: Item[] = items.map(it => (typeof it === 'string' ? { value: it, label: it } : it))
   const [inner, setInner] = useState(() => defaultValue ?? list[0]?.value)
@@ -53,7 +113,10 @@ export default function JellyRadio({
 
   const mvFor = (i: number) => {
     let mv = mvs.current[i]
-    if (!mv) { mv = { x: motionValue(0), sx: motionValue(1), sy: motionValue(1) }; mvs.current[i] = mv }
+    if (!mv) {
+      mv = { x: motionValue(0), sx: motionValue(1), sy: motionValue(1) }
+      mvs.current[i] = mv
+    }
     return mv
   }
 
@@ -69,7 +132,12 @@ export default function JellyRadio({
       const dir = sel < 0 ? 0 : Math.sign(i - sel) * (rtl ? -1 : 1)
       const x = dir * push
       const s = sel < 0 ? 1 : on ? 1 + C.swell : 1 - C.shrink
-      if (instant || C.reduce) { mv.x.jump(x); mv.sx.jump(s); mv.sy.jump(s); continue }
+      if (instant || C.reduce) {
+        mv.x.jump(x)
+        mv.sx.jump(s)
+        mv.sy.jump(s)
+        continue
+      }
       const k = C.stiffness * (1 - 0.12 * Math.min(far, 3))
       const inFlight = mv.x.isAnimating() || mv.sx.isAnimating() || mv.sy.isAnimating()
       const delay = inFlight ? 0 : (far * C.stagger) / 1000
@@ -90,7 +158,10 @@ export default function JellyRadio({
     group.style.setProperty('--jr-pad-y', `${Math.ceil((chipH * swell) / 2) + 2}px`)
   }
   useLayoutEffect(() => {
-    const settle = () => { measure(); apply(applied.current, true) }
+    const settle = () => {
+      measure()
+      apply(applied.current, true)
+    }
     settle()
     const observer = new ResizeObserver(settle)
     if (groupRef.current) observer.observe(groupRef.current)
@@ -105,7 +176,15 @@ export default function JellyRadio({
     apply(at, false)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [at])
-  useEffect(() => () => mvs.current.forEach(mv => { mv.x.destroy(); mv.sx.destroy(); mv.sy.destroy() }), [])
+  useEffect(
+    () => () =>
+      mvs.current.forEach(mv => {
+        mv.x.destroy()
+        mv.sx.destroy()
+        mv.sy.destroy()
+      }),
+    [],
+  )
 
   const commit = (i: number, instant: boolean) => {
     if (disabled || i === at || !list[i] || list[i].disabled) return
@@ -117,7 +196,10 @@ export default function JellyRadio({
   const stepFrom = (i: number, dir: number) => {
     const n = list.length
     let j = i
-    for (let tries = 0; tries < n; tries++) { j = (j + dir + n) % n; if (!list[j]?.disabled) return j }
+    for (let tries = 0; tries < n; tries++) {
+      j = (j + dir + n) % n
+      if (!list[j]?.disabled) return j
+    }
     return i
   }
   const onKeyDown = (e: KeyboardEvent, i: number) => {
@@ -134,15 +216,50 @@ export default function JellyRadio({
   }
 
   return (
-    <div ref={groupRef} role="radiogroup" aria-label={ariaLabel} data-disabled={disabled ? '' : undefined} className={`jelly-radio${className ? ` ${className}` : ''}`}
-      style={{ '--jr-chip': chipColor, '--jr-active': activeColor, '--jr-text': textColor, '--jr-active-text': activeTextColor, '--jr-gap': `${gap}px`, '--jr-radius': `${radius}px`, '--jr-h': `${h}px`, '--jr-font': `${font}px`, '--jr-px': `${px}px` } as CSSProperties}>
+    <div
+      ref={groupRef}
+      role="radiogroup"
+      aria-label={ariaLabel}
+      data-disabled={disabled ? '' : undefined}
+      className={`jelly-radio${className ? ` ${className}` : ''}`}
+      style={
+        {
+          '--jr-chip': chipColor,
+          '--jr-active': activeColor,
+          '--jr-text': textColor,
+          '--jr-active-text': activeTextColor,
+          '--jr-gap': `${gap}px`,
+          '--jr-radius': `${radius}px`,
+          '--jr-h': `${h}px`,
+          '--jr-font': `${font}px`,
+          '--jr-px': `${px}px`,
+        } as CSSProperties
+      }
+    >
       {/* eslint-disable-next-line react-hooks/refs -- each chip's motion values are created once on first render and keep their identity */}
       {list.map((it, i) => (
-        <Chip key={it.value} mv={mvFor(i)} ref={el => { chipRefs.current[i] = el }} type="button" role="radio" aria-checked={i === at}
-          tabIndex={i === at || (at < 0 && i === 0) ? 0 : -1} disabled={disabled || !!it.disabled} className="jelly-radio__chip" data-on={i === at ? 'true' : 'false'}
-          onClick={e => commit(i, e.detail === 0)} onKeyDown={e => onKeyDown(e, i)}>
+        <Chip
+          key={it.value}
+          mv={mvFor(i)}
+          ref={el => {
+            chipRefs.current[i] = el
+          }}
+          type="button"
+          role="radio"
+          aria-checked={i === at}
+          tabIndex={i === at || (at < 0 && i === 0) ? 0 : -1}
+          disabled={disabled || !!it.disabled}
+          className="jelly-radio__chip"
+          data-on={i === at ? 'true' : 'false'}
+          onClick={e => commit(i, e.detail === 0)}
+          onKeyDown={e => onKeyDown(e, i)}
+        >
           <span className="jelly-radio__skin">
-            {it.icon ? <span className="jelly-radio__icon" aria-hidden="true">{it.icon}</span> : null}
+            {it.icon ? (
+              <span className="jelly-radio__icon" aria-hidden="true">
+                {it.icon}
+              </span>
+            ) : null}
             <span className="jelly-radio__label">{it.label}</span>
           </span>
         </Chip>

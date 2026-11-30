@@ -24,8 +24,16 @@ const GATE_PER_HOUR = 120
 const AUTH_TTL_MS = 600_000
 /** The lowest thinking level the model takes (AI.md: "thinking off or minimal"): MINIMAL, except gemini-3.8-flash,
  * which rejects it with a 400 (checked live in AG-8; Google's thinking docs say the same). */
-const thinkingFor = (model: string) => ({ thinkingLevel: model.startsWith('gemini-3.8-flash') ? ThinkingLevel.LOW : ThinkingLevel.MINIMAL })
-const BLOCKED = new Set<string>([FinishReason.SAFETY, FinishReason.RECITATION, FinishReason.BLOCKLIST, FinishReason.PROHIBITED_CONTENT, FinishReason.SPII])
+const thinkingFor = (model: string) => ({
+  thinkingLevel: model.startsWith('gemini-3.8-flash') ? ThinkingLevel.LOW : ThinkingLevel.MINIMAL,
+})
+const BLOCKED = new Set<string>([
+  FinishReason.SAFETY,
+  FinishReason.RECITATION,
+  FinishReason.BLOCKLIST,
+  FinishReason.PROHIBITED_CONTENT,
+  FinishReason.SPII,
+])
 
 let client: GoogleGenAI | undefined
 let authFailedAt: number | null = null
@@ -41,7 +49,8 @@ function countCall(now: number): void {
 }
 
 /** AI.md Gates: key set AND daily cap left AND no auth/permission error from a call or the probe in the last 10 min. */
-export const aiAvailable = (now = Date.now()): boolean => Boolean(env.GEMINI_API_KEY) && env.GEMINI_DAILY_CAP > usedToday(now) && !authFailed(now)
+export const aiAvailable = (now = Date.now()): boolean =>
+  Boolean(env.GEMINI_API_KEY) && env.GEMINI_DAILY_CAP > usedToday(now) && !authFailed(now)
 
 type AiStatus = Pick<HealthResponse, 'aiAvailable' | 'aiReason'>
 /** /api/health's AI state, refreshed by a live models.get probe at most every 10 min. Timeouts, 5xx and 429 leave AI available. */
@@ -59,7 +68,11 @@ export async function aiStatus(now = Date.now()): Promise<AiStatus> {
 async function probeAuthFailed(key: string): Promise<boolean> {
   try {
     const url = `https://generativelanguage.googleapis.com/v1beta/models/${env.GEMINI_MODEL}`
-    const res = await fetch(url, { headers: { 'x-goog-api-key': key }, signal: AbortSignal.timeout(2000), cache: 'no-store' })
+    const res = await fetch(url, {
+      headers: { 'x-goog-api-key': key },
+      signal: AbortSignal.timeout(2000),
+      cache: 'no-store',
+    })
     return [400, 401, 403].includes(res.status)
   } catch {
     return false
@@ -75,9 +88,12 @@ export interface GeminiTask<T> {
   validate(raw: unknown): { ok: true; value: T } | { ok: false; errors: string[] }
 }
 /** `status`: Gemini's HTTP status when it answered with an error (logged, so 'upstream' can be told apart: 503 overload vs 400 bad request). */
-export type GeminiOutcome<T> = { ok: true; value: T; model: string } | { ok: false; reason: FallbackReason; status?: number }
+export type GeminiOutcome<T> =
+  { ok: true; value: T; model: string } | { ok: false; reason: FallbackReason; status?: number }
 export type Failure = { reason: FallbackReason; status?: number }
-export type ModelRequest = Pick<GenerateContentParameters, 'contents'> & { config: Omit<GenerateContentConfig, 'abortSignal' | 'thinkingConfig'> }
+export type ModelRequest = Pick<GenerateContentParameters, 'contents'> & {
+  config: Omit<GenerateContentConfig, 'abortSignal' | 'thinkingConfig'>
+}
 
 /** The gates every Gemini use passes first (AI.md Gates): key and no recent auth error, daily cap left, 120/h per IP. */
 export function gate(ip: string | undefined, now = Date.now()): Failure | null {
@@ -92,7 +108,10 @@ export function gate(ip: string | undefined, now = Date.now()): Failure | null {
  * One generateContent call that never outlives `ms` (the timer both aborts the request and settles the race), counted
  * against the daily cap. Maps every failure to a fallback reason (AI.md table); auth errors switch AI off for 10 min.
  */
-export async function callModel(request: ModelRequest, ms: number): Promise<{ res: GenerateContentResponse } | Failure> {
+export async function callModel(
+  request: ModelRequest,
+  ms: number,
+): Promise<{ res: GenerateContentResponse } | Failure> {
   if (env.e2eStubs) {
     const res = stubModel(request)
     return res ? { res } : { reason: 'unavailable' }
@@ -105,12 +124,19 @@ export async function callModel(request: ModelRequest, ms: number): Promise<{ re
   client ??= new GoogleGenAI({ apiKey: key })
   const controller = new AbortController()
   let timer: ReturnType<typeof setTimeout> | undefined
-  const timeout = new Promise<'timeout'>(resolve => (timer = setTimeout(() => (controller.abort(), resolve('timeout')), ms)))
+  const timeout = new Promise<'timeout'>(
+    resolve => (timer = setTimeout(() => (controller.abort(), resolve('timeout')), ms)),
+  )
   try {
     const call = client.models.generateContent({
       model: env.GEMINI_MODEL,
       contents: request.contents,
-      config: { maxOutputTokens: 8192, ...request.config, thinkingConfig: thinkingFor(env.GEMINI_MODEL), abortSignal: controller.signal },
+      config: {
+        maxOutputTokens: 8192,
+        ...request.config,
+        thinkingConfig: thinkingFor(env.GEMINI_MODEL),
+        abortSignal: controller.signal,
+      },
     })
     const res = await Promise.race([call, timeout])
     if (res === 'timeout') return { reason: 'timeout' }
@@ -135,7 +161,11 @@ export async function callModel(request: ModelRequest, ms: number): Promise<{ re
  * Runs one structured Gemini task within 12 s: the gates, then one call and, only if ≥ 3 s remain, one retry after
  * invalid output (errors appended) or a 5xx/network error. Callers run it only on a cache miss, so cache hits never count.
  */
-export async function runGemini<T>(task: GeminiTask<T>, ip: string | undefined, started = Date.now()): Promise<GeminiOutcome<T>> {
+export async function runGemini<T>(
+  task: GeminiTask<T>,
+  ip: string | undefined,
+  started = Date.now(),
+): Promise<GeminiOutcome<T>> {
   const blocked = gate(ip, started)
   if (blocked) return { ok: false, reason: blocked.reason }
   let prompt = task.prompt
@@ -143,7 +173,12 @@ export async function runGemini<T>(task: GeminiTask<T>, ip: string | undefined, 
   for (let n = 0; n < 2; n++) {
     const left = started + BUDGET_MS - Date.now()
     if (n > 0 && left < RETRY_MIN_MS) break
-    const config = { systemInstruction: task.system, responseMimeType: 'application/json', responseSchema: task.schema, temperature: task.temperature }
+    const config = {
+      systemInstruction: task.system,
+      responseMimeType: 'application/json',
+      responseSchema: task.schema,
+      temperature: task.temperature,
+    }
     const result = await callModel({ contents: prompt, config }, left)
     if ('reason' in result) {
       failure = result
@@ -161,5 +196,7 @@ export async function runGemini<T>(task: GeminiTask<T>, ip: string | undefined, 
     failure = { reason: 'invalid_output' }
     prompt = `${task.prompt}\n\nYour previous answer was rejected:\n- ${checked.errors.join('\n- ')}\nFix these and answer again.`
   }
-  return failure.status === undefined ? { ok: false, reason: failure.reason } : { ok: false, reason: failure.reason, status: failure.status }
+  return failure.status === undefined
+    ? { ok: false, reason: failure.reason }
+    : { ok: false, reason: failure.reason, status: failure.status }
 }

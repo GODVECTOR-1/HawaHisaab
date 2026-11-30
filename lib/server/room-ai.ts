@@ -59,7 +59,12 @@ const plain = (s: string) => s.toLowerCase().replace(/[‘’]/g, "'")
 
 /** responseSchema mirroring AiRooms, with keys and actionIds constrained to the input's. */
 export function roomSchema(input: RoomCoachInput): Schema {
-  const ids = [...new Set([...input.rooms.flatMap(r => r.candidateActions.map(a => a.id)), ...input.householdActions.map(a => a.id)])]
+  const ids = [
+    ...new Set([
+      ...input.rooms.flatMap(r => r.candidateActions.map(a => a.id)),
+      ...input.householdActions.map(a => a.id),
+    ]),
+  ]
   const tip: Schema = {
     type: Type.OBJECT,
     properties: { actionId: ids.length ? { type: Type.STRING, enum: ids } : { type: Type.STRING }, text: str(90) },
@@ -67,7 +72,11 @@ export function roomSchema(input: RoomCoachInput): Schema {
   }
   const room: Schema = {
     type: Type.OBJECT,
-    properties: { key: { type: Type.STRING, enum: input.rooms.map(r => r.key) }, explanation: str(220), tips: { type: Type.ARRAY, items: tip, maxItems: '3' } },
+    properties: {
+      key: { type: Type.STRING, enum: input.rooms.map(r => r.key) },
+      explanation: str(220),
+      tips: { type: Type.ARRAY, items: tip, maxItems: '3' },
+    },
     required: ['key', 'explanation', 'tips'],
   }
   return { type: Type.OBJECT, properties: { rooms: { type: Type.ARRAY, items: room } }, required: ['rooms'] }
@@ -78,14 +87,19 @@ export function roomSchema(input: RoomCoachInput): Schema {
  * from that room's allowlist, and the number rule (room names may hold digits, so they are set aside first).
  * Any room failing fails the whole answer.
  */
-export function validateRooms(raw: unknown, input: RoomCoachInput): { ok: true; value: AiRooms } | { ok: false; errors: string[] } {
+export function validateRooms(
+  raw: unknown,
+  input: RoomCoachInput,
+): { ok: true; value: AiRooms } | { ok: false; errors: string[] } {
   const parsed = AiRooms.safeParse(raw)
-  if (!parsed.success) return { ok: false, errors: parsed.error.issues.slice(0, 5).map(i => `${i.path.join('.')}: ${i.message}`) }
+  if (!parsed.success)
+    return { ok: false, errors: parsed.error.issues.slice(0, 5).map(i => `${i.path.join('.')}: ${i.message}`) }
   const errors: string[] = []
   const household = input.householdActions.map(a => a.id)
   const withoutNames = (s: string) => input.rooms.reduce((t, r) => t.split(r.name).join(' '), s)
   const check = (where: string, s: string) => {
-    if (!numbersAllowed(withoutNames(s))) errors.push(`${where}: no numbers except clock times and PM2.5, PM10, N95, CO2`)
+    if (!numbersAllowed(withoutNames(s)))
+      errors.push(`${where}: no numbers except clock times and PM2.5, PM10, N95, CO2`)
   }
   const seen = new Set<string>()
   for (const out of parsed.data.rooms) {
@@ -95,11 +109,13 @@ export function validateRooms(raw: unknown, input: RoomCoachInput): { ok: true; 
       continue
     }
     seen.add(out.key)
-    if (!plain(out.explanation).includes(plain(room.name))) errors.push(`${out.key}.explanation: name the room "${room.name}" exactly`)
+    if (!plain(out.explanation).includes(plain(room.name)))
+      errors.push(`${out.key}.explanation: name the room "${room.name}" exactly`)
     check(`${out.key}.explanation`, out.explanation)
     const allowed = new Set([...room.candidateActions.map(a => a.id), ...household])
     for (const tip of out.tips) {
-      if (!allowed.has(tip.actionId)) errors.push(`${out.key}: actionId ${tip.actionId} is not in this room's candidateActions or householdActions`)
+      if (!allowed.has(tip.actionId))
+        errors.push(`${out.key}: actionId ${tip.actionId} is not in this room's candidateActions or householdActions`)
       check(`${out.key}.${tip.actionId}.text`, tip.text)
     }
   }
@@ -110,7 +126,11 @@ export function validateRooms(raw: unknown, input: RoomCoachInput): { ok: true; 
   return {
     ok: true,
     value: {
-      rooms: parsed.data.rooms.map(r => ({ ...r, explanation: asciiDigits(r.explanation), tips: r.tips.map(t => ({ ...t, text: asciiDigits(t.text) })) })),
+      rooms: parsed.data.rooms.map(r => ({
+        ...r,
+        explanation: asciiDigits(r.explanation),
+        tips: r.tips.map(t => ({ ...t, text: asciiDigits(t.text) })),
+      })),
     },
   }
 }

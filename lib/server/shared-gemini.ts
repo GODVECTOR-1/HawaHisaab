@@ -28,7 +28,12 @@ export interface Generated<T> {
  * model and deploy) unless `force`. Throws Fallback on any fallback, so a rules answer is never cached. Read `ip`
  * before calling: Next rejects request headers inside unstable_cache.
  */
-export async function sharedGemini<T>(key: string[], task: GeminiTask<T>, ip: string | undefined, force = false): Promise<Generated<T>> {
+export async function sharedGemini<T>(
+  key: string[],
+  task: GeminiTask<T>,
+  ip: string | undefined,
+  force = false,
+): Promise<Generated<T>> {
   let ran = false
   const run = async () => {
     ran = true

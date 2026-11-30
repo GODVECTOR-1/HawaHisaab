@@ -17,7 +17,11 @@ export async function pingDb(): Promise<boolean> {
   const db = createSupabase({ getAll: () => [], setAll: () => {} })
   if (!db) return false
   try {
-    const { error } = await db.from('households').select('id', { head: true }).limit(1).abortSignal(AbortSignal.timeout(3000))
+    const { error } = await db
+      .from('households')
+      .select('id', { head: true })
+      .limit(1)
+      .abortSignal(AbortSignal.timeout(3000))
     return !error
   } catch {
     return false

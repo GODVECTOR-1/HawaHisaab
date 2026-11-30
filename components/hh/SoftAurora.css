@@ -1,4 +1,13 @@
 /* SoftAurora styles (written for HawaHisaab; the original CSS file was not supplied).
    Position comes from the className the page passes, so nothing here fights Tailwind. */
-.soft-aurora { overflow: hidden; pointer-events: none; }
-.soft-aurora__canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.soft-aurora {
+  overflow: hidden;
+  pointer-events: none;
+}
+.soft-aurora__canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}

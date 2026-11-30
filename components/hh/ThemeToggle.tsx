@@ -9,7 +9,12 @@ const watchTheme = (onChange: () => void) => {
   return () => observer.disconnect()
 }
 /** True while the page is in dark mode (the `.dark` class on <html>); follows every toggle. */
-export const useIsDark = () => useSyncExternalStore(watchTheme, () => document.documentElement.classList.contains('dark'), () => false)
+export const useIsDark = () =>
+  useSyncExternalStore(
+    watchTheme,
+    () => document.documentElement.classList.contains('dark'),
+    () => false,
+  )
 
 /** Light/dark switch. The choice is saved on this device; the inline script in app/layout.tsx applies it before first paint. */
 export function ThemeToggle() {
@@ -19,7 +24,16 @@ export function ThemeToggle() {
     document.documentElement.classList.toggle('dark', !dark)
     localStorage.setItem('hh-theme', dark ? 'light' : 'dark')
   }
-  return <button type="button" onClick={toggle} aria-pressed={dark} aria-label={t('app.darkMode')} title={t('app.darkMode')} className="glass-soft grid size-11 shrink-0 place-items-center rounded-full transition-transform active:scale-95">
-    {dark ? <Sun size={18} aria-hidden="true" /> : <Moon size={18} aria-hidden="true" />}
-  </button>
+  return (
+    <button
+      type="button"
+      onClick={toggle}
+      aria-pressed={dark}
+      aria-label={t('app.darkMode')}
+      title={t('app.darkMode')}
+      className="glass-soft grid size-11 shrink-0 place-items-center rounded-full transition-transform active:scale-95"
+    >
+      {dark ? <Sun size={18} aria-hidden="true" /> : <Moon size={18} aria-hidden="true" />}
+    </button>
+  )
 }

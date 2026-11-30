@@ -1,6 +1,13 @@
 import 'server-only'
 import { createHash } from 'node:crypto'
-import { baseScenario, candidateActions, evaluate, householdActions, type ActionRoom, type CandidateAction } from '../core/actions'
+import {
+  baseScenario,
+  candidateActions,
+  evaluate,
+  householdActions,
+  type ActionRoom,
+  type CandidateAction,
+} from '../core/actions'
 import { sensitivity, toBudget } from '../core/dose'
 import { hourRanges, worstHours } from '../core/forecast'
 import type { Lang, MemberDraft } from '../core/schemas'
@@ -30,7 +37,13 @@ export interface PlanContext {
  * input_hash = sha256 of the id-free input minus the air source and observed time, so identical families share a
  * cached plan for the day while the band holds.
  */
-export function buildPlanContext(row: HouseholdRow, air: Pick<Air, 'air' | 'day'> & { day: number[] }, lang: Lang, date: string, nowHour: number): PlanContext {
+export function buildPlanContext(
+  row: HouseholdRow,
+  air: Pick<Air, 'air' | 'day'> & { day: number[] },
+  lang: Lang,
+  date: string,
+  nowHour: number,
+): PlanContext {
   const rooms: ActionRoom[] = bySort(row.rooms).map((r, i) => ({
     id: `r${i + 1}`,
     name: r.name,
@@ -65,7 +78,13 @@ export function buildPlanContext(row: HouseholdRow, air: Pick<Air, 'air' | 'day'
       ageGroup: m.ageGroup,
       conditions: m.conditions,
       sensitivity: sensitivity(m),
-      routine: { commute: m.commuteMode, commuteStart: m.commuteStart, activity: m.activity, activityStart: m.activityStart, daytime: m.daytimeIndoors },
+      routine: {
+        commute: m.commuteMode,
+        commuteStart: m.commuteStart,
+        activity: m.activity,
+        activityStart: m.activityStart,
+        daytime: m.daytimeIndoors,
+      },
       candidateActions: candidates.map(brief),
     })),
     householdActions: household.map(brief),

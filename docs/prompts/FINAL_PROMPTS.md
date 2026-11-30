@@ -73,3 +73,21 @@ Done when: a fresh clone following the quickstart reaches Today with the example
 4. Home: each room has its own tip. Ask: one question about today's air.
 5. Settings → Delete my data → back on Welcome with "Your data was deleted."
 Anything wrong: note the page and step, paste it to Antigravity.
+
+---
+
+## F6: Score push after the first evaluation (96.03/100)
+
+First score: Code Quality 86 · Security 99 · Efficiency 100 · Testing 98 · Accessibility 98 · Problem Alignment 99. Code Quality is the gap. Measured causes: v0 pages are written as giant one-line JSX (app/onboarding/page.tsx has a 5,857-character line; today, budget, family, ask, home and settings pages have 650–1,077-character lines), 52 files fail `prettier --check` although the repo ships .prettierrc.json, and each page is one large component.
+
+```
+Read README.md, SECURITY.md and docs/PLAN.md. Raise Code Quality without changing behaviour or visuals:
+1. Run `npx prettier --write .` (respect .prettierignore) and add `"format:check": "prettier --check ."` to package.json and to the CI ci job. Lines stay under ~120 characters except long strings/URLs.
+2. Split the big pages into small named components in a folder next to each page (e.g. app/onboarding/_components/LocationStep.tsx, FamilyStep.tsx, HomeStep.tsx, MemberCard.tsx, RoomCard.tsx; app/(app)/today/_components/…; same for family, budget, home, ask, settings). Each page file becomes a short composition (< ~120 lines). Move form constants, option lists and helpers (fieldClass, blankMember, blankRoom, reducer) into their own module. No component over ~200 lines; no function over ~60 lines.
+3. Replace magic numbers in lib/weather.ts and the WebGL components with named constants; give every exported component a one-line JSDoc.
+4. Repo tidiness for reviewers: move CLAUDE.md, AGENTS.md, TODOS.md and .claude/ out of the repo root (delete .claude/launch.json from git and add .claude/ to .gitignore; move TODOS.md to docs/TODOS.md; keep CHALLENGE_6_BRIEF.md under docs/). Make sure coverage/, playwright-report/, test-results/ and *.tsbuildinfo are ignored.
+5. Small wins for the other areas: Accessibility – run the e2e axe walk with the 'best-practice' tag too and fix anything it finds; Testing – add tests for any new component that has logic (the onboarding reducer, step validation); Security – keep everything as is.
+Done when: lint 0/0, `prettier --check .` passes, typecheck, all unit/component tests, e2e (all 4 projects) and build pass; no file in app/, components/, lib/ has a line over 160 characters; screens look identical before and after (compare screenshots of /, /onboarding, /today, /family, /budget, /home, /ask, /settings in light and dark).
+```
+
+Resubmit only after F6 is merged and CI is green: you have 2 attempts left, and AI scores vary a little between runs, so 100 in every area isn't guaranteed. One resubmission after F6 is the sensible use of an attempt.

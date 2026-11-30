@@ -7,7 +7,13 @@ import { renderIn, stubMatchMedia } from './render'
 
 // Page-level flows with the app data and the Next router mocked; the components themselves are real.
 
-const nav = vi.hoisted(() => ({ replace: vi.fn(), push: vi.fn(), prefetch: vi.fn(), params: { memberId: 'm1' }, pathname: '/today' }))
+const nav = vi.hoisted(() => ({
+  replace: vi.fn(),
+  push: vi.fn(),
+  prefetch: vi.fn(),
+  params: { memberId: 'm1' },
+  pathname: '/today',
+}))
 vi.mock('next/navigation', () => ({
   useRouter: () => nav,
   useParams: () => nav.params,
@@ -27,12 +33,22 @@ vi.mock('next/link', () => ({
 vi.mock('next/image', () => ({ default: (props: Record<string, unknown>) => <span data-image={String(props.src)} /> }))
 vi.mock('next/dynamic', () => ({ default: () => () => null }))
 vi.mock('@/components/hh/JellyRadio', () => ({ default: () => null }))
-vi.mock('@/lib/supabase/client', () => ({ supabase: () => ({ from: () => ({ update: () => ({ eq: async () => ({ error: null }) }) }) }) }))
+vi.mock('@/lib/supabase/client', () => ({
+  supabase: () => ({ from: () => ({ update: () => ({ eq: async () => ({ error: null }) }) }) }),
+}))
 const edit = vi.hoisted(() => ({ deleteHousehold: vi.fn() }))
 vi.mock('@/lib/household-edit', () => edit)
 
-const DAY = [215, 222, 228, 224, 210, 196, 188, 199, 207, 192, 170, 148, 126, 108, 96, 99, 112, 134, 162, 189, 206, 218, 226, 220]
-const source = { kind: 'cpcb_station' as const, name: 'CPCB · Anand Vihar', distanceKm: 0.5, observedAt: '2026-11-29T11:00:00+05:30', stale: false }
+const DAY = [
+  215, 222, 228, 224, 210, 196, 188, 199, 207, 192, 170, 148, 126, 108, 96, 99, 112, 134, 162, 189, 206, 218, 226, 220,
+]
+const source = {
+  kind: 'cpcb_station' as const,
+  name: 'CPCB · Anand Vihar',
+  distanceKm: 0.5,
+  observedAt: '2026-11-29T11:00:00+05:30',
+  stale: false,
+}
 const air: AirResponse = {
   location: { lat: 28.65, lon: 77.32, label: 'Delhi' },
   now: { aqi: 312, band: 'very_poor', dominant: 'pm25', pm25: 137, source },
@@ -67,7 +83,17 @@ const household = {
       daytimeIndoors: 'office' as const,
     },
   ],
-  rooms: [{ id: 'r1', name: 'Bedroom', kind: 'bedroom' as const, areaM2: 12, heightM: 2.8, purifierCadr: 180, windowHabit: 'mostly_closed' as const }],
+  rooms: [
+    {
+      id: 'r1',
+      name: 'Bedroom',
+      kind: 'bedroom' as const,
+      areaM2: 12,
+      heightM: 2.8,
+      purifierCadr: 180,
+      windowHabit: 'mostly_closed' as const,
+    },
+  ],
 }
 vi.mock('@/lib/app-data', () => ({
   useAppData: () => ({ household, air, plan: null, reloadHousehold: vi.fn() }),
@@ -88,7 +114,8 @@ describe('What-If (Budget)', () => {
     const before = live.textContent
     fireEvent.click(screen.getByRole('radio', { name: 'Metro' }))
     expect(live.textContent).not.toBe(before)
-    const [, to = '', from = ''] = /estimate: (\d+(?:\.\d+)?) cigarettes, was (\d+(?:\.\d+)?)/.exec(live.textContent ?? '') ?? []
+    const [, to = '', from = ''] =
+      /estimate: (\d+(?:\.\d+)?) cigarettes, was (\d+(?:\.\d+)?)/.exec(live.textContent ?? '') ?? []
     expect(Number(to)).toBeLessThan(Number(from))
   })
 })
@@ -148,7 +175,10 @@ describe('Share (app header)', () => {
     expect(screen.getByRole('status').textContent).toMatch(/Copied/)
 
     writeText.mockClear()
-    Object.defineProperty(navigator, 'share', { value: vi.fn().mockRejectedValue(new DOMException('cancelled', 'AbortError')), configurable: true })
+    Object.defineProperty(navigator, 'share', {
+      value: vi.fn().mockRejectedValue(new DOMException('cancelled', 'AbortError')),
+      configurable: true,
+    })
     await act(async () => fireEvent.click(button))
     expect(writeText).not.toHaveBeenCalled()
     expect(screen.queryByRole('dialog')).toBeNull()

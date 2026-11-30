@@ -3,7 +3,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { GeminiTask } from '../../lib/server/gemini'
 
 // A fake Gemini behind the real runGemini: the SDK class is replaced, the time budget runs on fake timers.
-const env = vi.hoisted(() => ({ GEMINI_API_KEY: 'test-key' as string | undefined, GEMINI_MODEL: 'gemini-3.8-flash', GEMINI_DAILY_CAP: 1000 }))
+const env = vi.hoisted(() => ({
+  GEMINI_API_KEY: 'test-key' as string | undefined,
+  GEMINI_MODEL: 'gemini-3.8-flash',
+  GEMINI_DAILY_CAP: 1000,
+}))
 vi.mock('../../lib/env', () => ({ env }))
 const generateContent = vi.hoisted(() => vi.fn())
 vi.mock('@google/genai', async importOriginal => ({
@@ -44,7 +48,11 @@ describe('runGemini', () => {
   it('valid output → ok, with the pinned model', async () => {
     const { runGemini } = await load()
     generateContent.mockResolvedValue(ok({ answer: 'yes' }))
-    expect(await runGemini(task, '203.0.113.1')).toEqual({ ok: true, value: { answer: 'yes' }, model: 'gemini-3.8-flash' })
+    expect(await runGemini(task, '203.0.113.1')).toEqual({
+      ok: true,
+      value: { answer: 'yes' },
+      model: 'gemini-3.8-flash',
+    })
     const config = generateContent.mock.calls[0]?.[0]?.config
     expect(config).toMatchObject({
       systemInstruction: 'system',
@@ -76,13 +84,17 @@ describe('runGemini', () => {
 
   it('invalid twice (or not JSON) → invalid_output', async () => {
     const { runGemini } = await load()
-    generateContent.mockResolvedValueOnce(ok({ answer: 'no' })).mockResolvedValueOnce({ text: 'not json', candidates: [{ finishReason: 'STOP' }] })
+    generateContent
+      .mockResolvedValueOnce(ok({ answer: 'no' }))
+      .mockResolvedValueOnce({ text: 'not json', candidates: [{ finishReason: 'STOP' }] })
     expect(await runGemini(task, undefined)).toEqual({ ok: false, reason: 'invalid_output' })
   })
 
   it('no retry when less than 3 s of the 12 s budget remain', async () => {
     const { runGemini } = await load()
-    generateContent.mockImplementation(() => new Promise(resolve => setTimeout(() => resolve(ok({ answer: 'no' })), 9500)))
+    generateContent.mockImplementation(
+      () => new Promise(resolve => setTimeout(() => resolve(ok({ answer: 'no' })), 9500)),
+    )
     const out = runGemini(task, undefined)
     await vi.advanceTimersByTimeAsync(9500)
     expect(await out).toEqual({ ok: false, reason: 'invalid_output' })
@@ -110,16 +122,21 @@ describe('runGemini', () => {
     expect(generateContent).toHaveBeenCalledTimes(calls)
   })
 
-  it.each([401, 403, 400])('auth/permission error %i → unavailable; aiAvailable false for 10 min without calling again', async status => {
-    const { runGemini, aiAvailable } = await load()
-    generateContent.mockRejectedValue(apiError(status, status === 400 ? 'API key not valid. API_KEY_INVALID' : 'denied'))
-    expect(await runGemini(task, undefined)).toEqual({ ok: false, reason: 'unavailable', status })
-    expect(aiAvailable()).toBe(false)
-    expect(await runGemini(task, undefined)).toEqual({ ok: false, reason: 'unavailable' }) // gated: no call, no status
-    expect(generateContent).toHaveBeenCalledTimes(1)
-    vi.advanceTimersByTime(600_000)
-    expect(aiAvailable()).toBe(true)
-  })
+  it.each([401, 403, 400])(
+    'auth/permission error %i → unavailable; aiAvailable false for 10 min without calling again',
+    async status => {
+      const { runGemini, aiAvailable } = await load()
+      generateContent.mockRejectedValue(
+        apiError(status, status === 400 ? 'API key not valid. API_KEY_INVALID' : 'denied'),
+      )
+      expect(await runGemini(task, undefined)).toEqual({ ok: false, reason: 'unavailable', status })
+      expect(aiAvailable()).toBe(false)
+      expect(await runGemini(task, undefined)).toEqual({ ok: false, reason: 'unavailable' }) // gated: no call, no status
+      expect(generateContent).toHaveBeenCalledTimes(1)
+      vi.advanceTimersByTime(600_000)
+      expect(aiAvailable()).toBe(true)
+    },
+  )
 
   it.each(['SAFETY', 'RECITATION'])('finish reason %s → safety, no retry', async finishReason => {
     const { runGemini } = await load()

@@ -33,22 +33,39 @@ async function main(): Promise<void> {
 
     console.log('page          perf  a11y  best  seo   LCP     TBT    CLS')
     for (const path of PAGES) {
-      const result = await lighthouse(`${BASE}${path}`, { port: PORT, output: 'json', logLevel: 'error', onlyCategories: ['performance', 'accessibility', 'best-practices', 'seo'] })
+      const result = await lighthouse(`${BASE}${path}`, {
+        port: PORT,
+        output: 'json',
+        logLevel: 'error',
+        onlyCategories: ['performance', 'accessibility', 'best-practices', 'seo'],
+      })
       const lhr = result?.lhr
       if (!lhr) throw new Error(`no result for ${path}`)
       const score = (id: string) => String(Math.round((lhr.categories[id]?.score ?? 0) * 100)).padStart(4)
       const audit = (id: string) => lhr.audits[id]?.displayValue ?? '-'
-      console.log(`${path.padEnd(13)}${score('performance')}  ${score('accessibility')}  ${score('best-practices')}  ${score('seo')}   ${audit('largest-contentful-paint').padEnd(7)} ${audit('total-blocking-time').padEnd(6)} ${audit('cumulative-layout-shift')}`)
+      console.log(
+        `${path.padEnd(13)}${score('performance')}  ${score('accessibility')}  ${score('best-practices')}  ${score('seo')}   ${audit('largest-contentful-paint').padEnd(7)} ${audit('total-blocking-time').padEnd(6)} ${audit('cumulative-layout-shift')}`,
+      )
       for (const id of ['accessibility', 'best-practices', 'seo']) {
         for (const ref of lhr.categories[id]?.auditRefs ?? []) {
           const a = lhr.audits[ref.id]
           if (ref.weight > 0 && a && a.score !== null && a.score < 1) console.log(`    ${id}: ${a.id} — ${a.title}`)
         }
       }
-      if (process.env.LH_DEBUG) for (const id of ['long-tasks', 'mainthread-work-breakdown', 'bootup-time', 'layout-shifts']) console.log('    DEBUG', id, JSON.stringify(((lhr.audits[id]?.details as { items?: unknown[] } | undefined)?.items ?? []).slice(0, 6)).slice(0, 900))
+      if (process.env.LH_DEBUG)
+        for (const id of ['long-tasks', 'mainthread-work-breakdown', 'bootup-time', 'layout-shifts'])
+          console.log(
+            '    DEBUG',
+            id,
+            JSON.stringify(
+              ((lhr.audits[id]?.details as { items?: unknown[] } | undefined)?.items ?? []).slice(0, 6),
+            ).slice(0, 900),
+          )
       const perf = lhr.categories.performance?.score ?? 1
       if (perf < 0.9) {
-        const opportunities = Object.values(lhr.audits).filter(a => a.details?.type === 'opportunity' && (a.numericValue ?? 0) > 100)
+        const opportunities = Object.values(lhr.audits).filter(
+          a => a.details?.type === 'opportunity' && (a.numericValue ?? 0) > 100,
+        )
         for (const a of opportunities) console.log(`    perf: ${a.id} — ${a.displayValue ?? ''}`)
       }
     }

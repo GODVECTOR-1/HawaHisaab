@@ -3,7 +3,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { HealthResponse } from '../../lib/core/schemas'
 
 const KEY = 'AIza-test-key-not-real'
-const env = vi.hoisted(() => ({ GEMINI_API_KEY: undefined as string | undefined, GEMINI_MODEL: 'gemini-3.8-flash', GEMINI_DAILY_CAP: 15 }))
+const env = vi.hoisted(() => ({
+  GEMINI_API_KEY: undefined as string | undefined,
+  GEMINI_MODEL: 'gemini-3.8-flash',
+  GEMINI_DAILY_CAP: 15,
+}))
 const pingDb = vi.hoisted(() => vi.fn<() => Promise<boolean>>())
 vi.mock('../../lib/env', () => ({ env }))
 vi.mock('../../lib/server/supabase', () => ({ pingDb, createSupabase: vi.fn() }))
@@ -60,7 +64,9 @@ describe('GET /api/health', () => {
   })
 
   it('cpcbAgeMin = minutes since the feed last_update', async () => {
-    readIndex.mockResolvedValue({ index: { observedAt: new Date(Date.now() - 90 * 60_000).toISOString(), stations: [] } })
+    readIndex.mockResolvedValue({
+      index: { observedAt: new Date(Date.now() - 90 * 60_000).toISOString(), stations: [] },
+    })
     expect((await health()).body.cpcbAgeMin).toBe(90)
   })
 

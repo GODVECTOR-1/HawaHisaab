@@ -9,21 +9,34 @@ const optional = <T extends z.ZodType>(schema: T) => z.preprocess(blank, schema.
 const withDefault = <T extends z.ZodType>(schema: T) => z.preprocess(blank, schema)
 
 export const EnvSchema = z.object({
-  NEXT_PUBLIC_SUPABASE_URL: optional(z.url({ protocol: /^https?$/, error: 'must be the project URL, e.g. https://<ref>.supabase.co' })),
+  NEXT_PUBLIC_SUPABASE_URL: optional(
+    z.url({ protocol: /^https?$/, error: 'must be the project URL, e.g. https://<ref>.supabase.co' }),
+  ),
   NEXT_PUBLIC_SUPABASE_ANON_KEY: optional(z.string().min(20, 'must be the anon public key')),
   GEMINI_API_KEY: optional(z.string().min(10, 'must be a Google AI Studio API key')),
   GEMINI_MODEL: withDefault(
-    z.string().regex(/^[a-z0-9.-]+$/, 'must be a model id like gemini-3.5-flash-lite')
+    z
+      .string()
+      .regex(/^[a-z0-9.-]+$/, 'must be a model id like gemini-3.5-flash-lite')
       .refine(id => !/latest|preview|exp/.test(id), 'must be a pinned stable model id (no -latest, -preview or -exp)')
       .default('gemini-3.5-flash-lite'),
   ),
-  GEMINI_DAILY_CAP: withDefault(z.coerce.number({ error: 'must be a whole number ≥ 0 (0 turns AI off)' }).int('must be a whole number ≥ 0 (0 turns AI off)').min(0, 'must be a whole number ≥ 0 (0 turns AI off)').default(15)),
+  GEMINI_DAILY_CAP: withDefault(
+    z.coerce
+      .number({ error: 'must be a whole number ≥ 0 (0 turns AI off)' })
+      .int('must be a whole number ≥ 0 (0 turns AI off)')
+      .min(0, 'must be a whole number ≥ 0 (0 turns AI off)')
+      .default(15),
+  ),
   DATA_GOV_IN_API_KEY: optional(z.string().min(10, 'must be a data.gov.in API key')),
-  CPCB_RESOURCE_ID: withDefault(z.uuid('must be a data.gov.in resource id (a UUID)').default('3b01bcb8-0b14-4abf-b6f2-c1bfd384ba69')),
+  CPCB_RESOURCE_ID: withDefault(
+    z.uuid('must be a data.gov.in resource id (a UUID)').default('3b01bcb8-0b14-4abf-b6f2-c1bfd384ba69'),
+  ),
   E2E_STUBS: withDefault(z.enum(['0', '1'], 'must be 1 or empty').default('0')),
 })
 
-const FIX = 'Set it in .env.local (see .env.example) or in Vercel → Environment Variables for Production and Preview, then redeploy.'
+const FIX =
+  'Set it in .env.local (see .env.example) or in Vercel → Environment Variables for Production and Preview, then redeploy.'
 
 /** Thrown when the environment is invalid. Names each variable and its rule, never a value. */
 export class EnvError extends Error {

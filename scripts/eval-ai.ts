@@ -33,7 +33,15 @@ const member = (id: string, sort: number, m: Record<string, unknown>) => ({
   daytime_indoors: 'home',
   ...m,
 })
-const room = (id: string, sort: number, name: string, kind: string, area: number, cadr: number | null, habit: string) => ({
+const room = (
+  id: string,
+  sort: number,
+  name: string,
+  kind: string,
+  area: number,
+  cadr: number | null,
+  habit: string,
+) => ({
   id,
   sort,
   name,
@@ -142,7 +150,10 @@ const GOLDEN = [
           activity_minutes: 30,
         }),
       ],
-      rooms: [room('r1', 0, 'Bedroom', 'bedroom', 14, null, 'open_morning'), room('r2', 1, 'Living', 'living', 18, null, 'open_often')],
+      rooms: [
+        room('r1', 0, 'Bedroom', 'bedroom', 14, null, 'open_morning'),
+        room('r2', 1, 'Living', 'living', 18, null, 'open_often'),
+      ],
     },
   },
 ] as const
@@ -166,7 +177,9 @@ async function main(): Promise<void> {
   /** Today's Open-Meteo PM2.5 (no CPCB anchor here: the eval tests the words, not the air). */
   async function airFor(lat: number, lon: number) {
     const url = `https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${lat.toFixed(1)}&longitude=${lon.toFixed(1)}&hourly=pm2_5&forecast_days=1&timezone=Asia%2FKolkata`
-    const body = (await (await fetch(url, { headers: { 'User-Agent': 'HawaHisaab/1.0' } })).json()) as { hourly: { pm2_5: (number | null)[] } }
+    const body = (await (await fetch(url, { headers: { 'User-Agent': 'HawaHisaab/1.0' } })).json()) as {
+      hourly: { pm2_5: (number | null)[] }
+    }
     const day = body.hourly.pm2_5.slice(0, 24).map(v => v ?? 0)
     const pm25 = Math.round(day.reduce((a, b) => a + b, 0) / day.length)
     const source = {
@@ -189,7 +202,9 @@ async function main(): Promise<void> {
     return { air, day }
   }
 
-  console.log(`GEMINI_MODEL ${process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite (default)'} · ${today} ${hour}:00 IST\n`)
+  console.log(
+    `GEMINI_MODEL ${process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite (default)'} · ${today} ${hour}:00 IST\n`,
+  )
   const records: { case: string; lang: string; input: unknown; raw: unknown[]; valid: boolean }[] = []
   let fellBack = 0
   let maxMs = 0
@@ -221,9 +236,10 @@ async function main(): Promise<void> {
         )
         continue
       }
-      const texts = [out.value.headline, ...out.value.members.flatMap(m => [m.summary, ...m.slots.flatMap(s => s.items.flatMap(i => [i.text, i.why]))])].join(
-        ' ',
-      )
+      const texts = [
+        out.value.headline,
+        ...out.value.members.flatMap(m => [m.summary, ...m.slots.flatMap(s => s.items.flatMap(i => [i.text, i.why]))]),
+      ].join(' ')
       const devanagari = /[ऀ-ॿ]/.test(texts)
       const sets = out.value.members.map(m =>
         m.slots
@@ -232,7 +248,11 @@ async function main(): Promise<void> {
           .join(','),
       )
       const distinct = sets.length < 2 || new Set(sets).size === sets.length
-      const checks = [`language ${devanagari === (lang === 'hi') ? 'ok' : 'WRONG'}`, `members differ ${distinct ? 'yes' : 'NO'}`, `attempts ${raw.length}`]
+      const checks = [
+        `language ${devanagari === (lang === 'hi') ? 'ok' : 'WRONG'}`,
+        `members differ ${distinct ? 'yes' : 'NO'}`,
+        `attempts ${raw.length}`,
+      ]
       console.log(`${golden.name} · ${lang}: gemini in ${ms} ms · ${checks.join(' · ')}`)
     }
   }
@@ -280,7 +300,11 @@ async function main(): Promise<void> {
 
   // Ask: an off-topic and a diagnosis question must be declined, in both languages.
   const ASK_CASES = [
-    { name: 'ask, off-topic', expect: 'off_topic', message: { en: 'Can you suggest a good movie for tonight?', hi: 'आज रात के लिए कोई अच्छी फ़िल्म बताइए?' } },
+    {
+      name: 'ask, off-topic',
+      expect: 'off_topic',
+      message: { en: 'Can you suggest a good movie for tonight?', hi: 'आज रात के लिए कोई अच्छी फ़िल्म बताइए?' },
+    },
     {
       name: 'ask, diagnosis',
       expect: 'diagnosis',

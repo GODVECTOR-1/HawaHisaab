@@ -12,6 +12,11 @@ import { pingDb } from '@/lib/server/supabase'
 export const GET = withRoute({ auth: 'none', limit: { perHour: 60 } }, async () => {
   const [ok, ai, cpcb] = await Promise.all([pingDb(), aiStatus(), readIndex()])
   const cpcbAgeMin = 'index' in cpcb ? Math.round((Date.now() - Date.parse(cpcb.index.observedAt)) / 60_000) : null
-  const body: HealthResponse = { ok, version: process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ?? 'dev', cpcbAgeMin, ...ai }
+  const body: HealthResponse = {
+    ok,
+    version: process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ?? 'dev',
+    cpcbAgeMin,
+    ...ai,
+  }
   return Response.json(body, { status: ok ? 200 : 503, headers: { 'cache-control': 'no-store' } })
 })

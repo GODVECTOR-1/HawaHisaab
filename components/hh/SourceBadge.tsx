@@ -19,9 +19,10 @@ export function SourceBadge({ kind, name, distanceKm, observedAt, stale }: Sourc
   const [open, setOpen] = useState(false)
   const dialogRef = useRef<HTMLDialogElement>(null)
   const isModel = kind === 'model_estimate'
-  const stationText = distanceKm == null
-    ? t('common.sourceStationNoDistance', { name, time: observedAt ?? '' })
-    : t('common.sourceStation', { name, distance: distanceKm, time: observedAt ?? '' })
+  const stationText =
+    distanceKm == null
+      ? t('common.sourceStationNoDistance', { name, time: observedAt ?? '' })
+      : t('common.sourceStation', { name, distance: distanceKm, time: observedAt ?? '' })
 
   useEffect(() => {
     const dialog = dialogRef.current
@@ -37,11 +38,7 @@ export function SourceBadge({ kind, name, distanceKm, observedAt, stale }: Sourc
         aria-haspopup="dialog"
       >
         <MapPin size={14} aria-hidden="true" />
-        <span className="truncate">
-          {isModel
-            ? t('common.modelBadge')
-            : stationText}
-        </span>
+        <span className="truncate">{isModel ? t('common.modelBadge') : stationText}</span>
       </button>
 
       {stale && (
@@ -56,7 +53,7 @@ export function SourceBadge({ kind, name, distanceKm, observedAt, stale }: Sourc
         aria-labelledby="source-dialog-title"
         aria-describedby="source-dialog-description"
         onClose={() => setOpen(false)}
-        onClick={(event) => {
+        onClick={event => {
           if (event.target === event.currentTarget) event.currentTarget.close()
         }}
         className="fixed inset-x-0 bottom-0 m-0 mt-auto w-full max-w-none rounded-t-[var(--radius-sheet)] border-0 bg-paper p-0 text-ink shadow-2xl backdrop:bg-ink/45 dark:bg-night dark:text-white sm:inset-0 sm:m-auto sm:max-w-md sm:rounded-[var(--radius-sheet)]"

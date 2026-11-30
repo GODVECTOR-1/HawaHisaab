@@ -6,12 +6,24 @@ import type { Lang, Slot } from './schemas'
 const IST = 'Asia/Kolkata'
 const MIN_PER_DAY = 1440
 const istFormat = new Intl.DateTimeFormat('en-GB', {
-  timeZone: IST, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+  timeZone: IST,
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
 })
 
 function istParts(now: Date): Record<'year' | 'month' | 'day' | 'hour' | 'minute', string> {
   const parts = Object.fromEntries(istFormat.formatToParts(now).map(p => [p.type, p.value]))
-  return { year: parts.year ?? '', month: parts.month ?? '', day: parts.day ?? '', hour: parts.hour ?? '', minute: parts.minute ?? '' }
+  return {
+    year: parts.year ?? '',
+    month: parts.month ?? '',
+    day: parts.day ?? '',
+    hour: parts.hour ?? '',
+    minute: parts.minute ?? '',
+  }
 }
 
 /** IST calendar date of `now` as 'YYYY-MM-DD' (the plans.for_date key). */
@@ -69,11 +81,14 @@ export function parseCpcbLastUpdate(text: string): string | null {
   const iso = `${y}-${mo}-${d}T${h}:${mi}:${s ?? '00'}+05:30`
   const date = new Date(iso)
   // Round-trip check: Date rolls 31-02 over to March, so the IST date must come back unchanged.
-  return !Number.isNaN(date.getTime()) && todayIst(date) === `${y}-${mo}-${d}` && clockIst(date) === `${h}:${mi}` ? iso : null
+  return !Number.isNaN(date.getTime()) && todayIst(date) === `${y}-${mo}-${d}` && clockIst(date) === `${h}:${mi}`
+    ? iso
+    : null
 }
 
 /** Hindi part of day for an hour: रात (night) / सुबह (morning) / दोपहर (afternoon) / शाम (evening). */
-const hindiDayPart = (hour: number) => (hour < 4 ? 'रात' : hour < 12 ? 'सुबह' : hour < 16 ? 'दोपहर' : hour < 19 ? 'शाम' : 'रात')
+const hindiDayPart = (hour: number) =>
+  hour < 4 ? 'रात' : hour < 12 ? 'सुबह' : hour < 16 ? 'दोपहर' : hour < 19 ? 'शाम' : 'रात'
 
 /**
  * 'HH:mm' → a clock for people, always with ASCII digits: en '8:30 am' / '2:00 pm'; hi 'सुबह 8:30 बजे'.

@@ -4,7 +4,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AskResponse, type AirResponse } from '../../lib/core/schemas'
 
 // POST /api/ask with a fake Gemini that issues function calls, a fake Supabase and warm air.
-const env = vi.hoisted(() => ({ GEMINI_API_KEY: 'test-key' as string | undefined, GEMINI_MODEL: 'gemini-3.8-flash', GEMINI_DAILY_CAP: 1000 }))
+const env = vi.hoisted(() => ({
+  GEMINI_API_KEY: 'test-key' as string | undefined,
+  GEMINI_MODEL: 'gemini-3.8-flash',
+  GEMINI_DAILY_CAP: 1000,
+}))
 vi.mock('../../lib/env', () => ({ env }))
 const generateContent = vi.hoisted(() => vi.fn())
 vi.mock('@google/genai', async importOriginal => ({
@@ -14,12 +18,24 @@ vi.mock('@google/genai', async importOriginal => ({
   },
 }))
 
-const DAY = [215, 222, 228, 224, 210, 196, 188, 199, 207, 192, 170, 148, 126, 108, 96, 99, 112, 134, 162, 189, 206, 218, 226, 220]
-const source = { kind: 'cpcb_station' as const, name: 'CPCB · Anand Vihar', distanceKm: 0.5, observedAt: '2026-11-29T11:00:00+05:30', stale: false }
+const DAY = [
+  215, 222, 228, 224, 210, 196, 188, 199, 207, 192, 170, 148, 126, 108, 96, 99, 112, 134, 162, 189, 206, 218, 226, 220,
+]
+const source = {
+  kind: 'cpcb_station' as const,
+  name: 'CPCB · Anand Vihar',
+  distanceKm: 0.5,
+  observedAt: '2026-11-29T11:00:00+05:30',
+  stale: false,
+}
 const AIR: AirResponse = {
   location: { lat: 28.65, lon: 77.32, label: 'Delhi' },
   now: { aqi: 312, band: 'very_poor', dominant: 'pm25', pm25: 137, source },
-  outlook: DAY.slice(12).map((pm25, i) => ({ time: `2026-11-29T${String(12 + i).padStart(2, '0')}:00:00+05:30`, pm25, band: 'poor' as const })),
+  outlook: DAY.slice(12).map((pm25, i) => ({
+    time: `2026-11-29T${String(12 + i).padStart(2, '0')}:00:00+05:30`,
+    pm25,
+    band: 'poor' as const,
+  })),
   cleanWindows: [{ start: '14:00', end: '16:00', meanPm25: 97, leastBad: true }],
   weather: null,
   today: DAY,
@@ -70,7 +86,18 @@ const household = {
       daytime_indoors: 'school',
     },
   ],
-  rooms: [{ id: 'a-r1', sort: 0, name: 'Bedroom', kind: 'bedroom', area_m2: 12, height_m: 3, purifier_cadr: 250, window_habit: 'mostly_closed' }],
+  rooms: [
+    {
+      id: 'a-r1',
+      sort: 0,
+      name: 'Bedroom',
+      kind: 'bedroom',
+      area_m2: 12,
+      height_m: 3,
+      purifier_cadr: 250,
+      window_habit: 'mostly_closed',
+    },
+  ],
 }
 vi.mock('../../lib/server/supabase', () => ({
   createSupabase: () => ({
@@ -93,11 +120,20 @@ vi.mock('../../lib/server/supabase', () => ({
 type Call = { name: string; args?: Record<string, unknown>; id?: string }
 const tool = (...calls: Call[]) => ({
   functionCalls: calls,
-  candidates: [{ finishReason: 'STOP', content: { role: 'model', parts: calls.map(functionCall => ({ functionCall })) } }],
+  candidates: [
+    { finishReason: 'STOP', content: { role: 'model', parts: calls.map(functionCall => ({ functionCall })) } },
+  ],
 })
-const say = (text: string) => ({ text, functionCalls: undefined, candidates: [{ finishReason: 'STOP', content: { role: 'model', parts: [{ text }] } }] })
+const say = (text: string) => ({
+  text,
+  functionCalls: undefined,
+  candidates: [{ finishReason: 'STOP', content: { role: 'model', parts: [{ text }] } }],
+})
 type Sent = {
-  contents: { role: string; parts: { text?: string; functionResponse?: { name: string; response: Record<string, unknown> } }[] }[]
+  contents: {
+    role: string
+    parts: { text?: string; functionResponse?: { name: string; response: Record<string, unknown> } }[]
+  }[]
   config: Record<string, unknown>
 }
 const sent = (n: number) => generateContent.mock.calls[n]?.[0] as Sent
@@ -150,7 +186,10 @@ describe('POST /api/ask', () => {
     expect(sent(0).contents[0]?.parts[0]?.text).toBe('<user_message>Is the air OK now?</user_message>')
     expect(lastResponses(1)[0]).toMatchObject({
       name: 'get_air_now',
-      response: { now: { aqi: 312, source: { name: 'CPCB · Anand Vihar', observedAt: source.observedAt } }, observedTime: '11:00 am' },
+      response: {
+        now: { aqi: 312, source: { name: 'CPCB · Anand Vihar', observedAt: source.observedAt } },
+        observedTime: '11:00 am',
+      },
     })
   })
 
@@ -175,8 +214,12 @@ describe('POST /api/ask', () => {
   })
 
   it('at most 4 tool calls: the fifth round is sent with function calling off', async () => {
-    generateContent.mockResolvedValueOnce(tool({ name: 'get_household' })).mockResolvedValueOnce(tool({ name: 'get_outlook', args: { hours: 6 } }))
-    generateContent.mockImplementation(async (req: Sent) => (req.config.toolConfig ? say('Here is what I found.') : tool({ name: 'get_household' })))
+    generateContent
+      .mockResolvedValueOnce(tool({ name: 'get_household' }))
+      .mockResolvedValueOnce(tool({ name: 'get_outlook', args: { hours: 6 } }))
+    generateContent.mockImplementation(async (req: Sent) =>
+      req.config.toolConfig ? say('Here is what I found.') : tool({ name: 'get_household' }),
+    )
     const { body } = await ask()
     expect(generateContent).toHaveBeenCalledTimes(5)
     expect(sent(4).config.toolConfig).toEqual({ functionCallingConfig: { mode: 'NONE' } })
@@ -193,7 +236,9 @@ describe('POST /api/ask', () => {
   })
 
   it('the whole loop stops at 15 s', async () => {
-    generateContent.mockImplementation(() => new Promise(resolve => setTimeout(() => resolve(tool({ name: 'get_air_now' })), 6000)))
+    generateContent.mockImplementation(
+      () => new Promise(resolve => setTimeout(() => resolve(tool({ name: 'get_air_now' })), 6000)),
+    )
     await import('../../app/api/ask/route')
     const started = Date.now()
     const pending = ask()
@@ -203,7 +248,9 @@ describe('POST /api/ask', () => {
   })
 
   it('a Gemini failure mid-loop → 200, answer null with its fallbackReason', async () => {
-    generateContent.mockResolvedValueOnce(tool({ name: 'get_air_now' })).mockRejectedValueOnce(new ApiError({ status: 429, message: 'busy' }))
+    generateContent
+      .mockResolvedValueOnce(tool({ name: 'get_air_now' }))
+      .mockRejectedValueOnce(new ApiError({ status: 429, message: 'busy' }))
     const { res, body } = await ask()
     expect(res.status).toBe(200)
     expect(body).toMatchObject({ answer: null, fallbackReason: 'upstream_busy', toolsUsed: ['get_air_now'] })
@@ -227,7 +274,9 @@ describe('POST /api/ask', () => {
 
   it('400 over 1000 characters or 10 history turns; 404 for another household', async () => {
     expect((await ask({ message: 'x'.repeat(1001) })).res.status).toBe(400)
-    expect((await ask({ history: Array.from({ length: 11 }, () => ({ role: 'user', text: 'hi' })) })).res.status).toBe(400)
+    expect((await ask({ history: Array.from({ length: 11 }, () => ({ role: 'user', text: 'hi' })) })).res.status).toBe(
+      400,
+    )
     expect((await ask({ householdId: 'c0000000-0000-4000-8000-000000000000' })).res.status).toBe(404)
   })
 })

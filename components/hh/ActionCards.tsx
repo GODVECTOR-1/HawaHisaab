@@ -7,7 +7,7 @@ import { useLanguage } from '@/lib/i18n'
 export function ActionCards() {
   const { t } = useLanguage()
   const [selected, setSelected] = useState('')
-  const toggle = (action: string) => setSelected((current) => current === action ? '' : action)
+  const toggle = (action: string) => setSelected(current => (current === action ? '' : action))
 
   return (
     <div className="grid gap-2 sm:grid-cols-2">
@@ -47,7 +47,7 @@ export function IndoorCard() {
     <button
       type="button"
       aria-pressed={checked}
-      onClick={() => setChecked((value) => !value)}
+      onClick={() => setChecked(value => !value)}
       className="flex min-h-24 w-full items-center justify-between gap-4 rounded-card bg-breath/35 p-5 text-left text-ink shadow-sm ring-1 ring-clean/15 hover:bg-breath/50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-clean-deep dark:bg-clean/10 dark:text-white"
     >
       <span className="flex items-center gap-4">
@@ -56,7 +56,9 @@ export function IndoorCard() {
         </span>
         <span>
           <span className="block font-extrabold">{t('common.indoorAdvice')}</span>
-          <span className="mt-1 block text-sm opacity-65">{checked ? t('common.roomGood') : t('common.roomModerate')}</span>
+          <span className="mt-1 block text-sm opacity-65">
+            {checked ? t('common.roomGood') : t('common.roomModerate')}
+          </span>
         </span>
       </span>
       <span className="grid size-11 place-items-center rounded-full bg-paper/70 dark:bg-night/70" aria-hidden="true">
@@ -74,12 +76,14 @@ export function RoomCard() {
     <button
       type="button"
       aria-pressed={checked}
-      onClick={() => setChecked((value) => !value)}
+      onClick={() => setChecked(value => !value)}
       className="flex min-h-20 w-full items-center justify-between gap-4 py-4 text-left text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-clean-deep dark:text-white"
     >
       <span>
         <span className="block text-sm font-extrabold">{t('common.roomName')}</span>
-        <span className="mt-1 block text-xs opacity-65">{checked ? t('common.roomModerate') : t('common.roomStatus')}</span>
+        <span className="mt-1 block text-xs opacity-65">
+          {checked ? t('common.roomModerate') : t('common.roomStatus')}
+        </span>
       </span>
       <span className="rounded-full bg-breath px-3 py-1 text-xs font-extrabold text-ink">
         {checked ? t('common.roomModerate') : t('common.roomGood')}

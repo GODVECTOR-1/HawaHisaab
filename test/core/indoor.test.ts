@@ -1,10 +1,22 @@
 import { describe, expect, it } from 'vitest'
 import { CADR_PRESETS } from '../../lib/core/constants'
-import { bestVentilationHour, minutesToSafe, roomHourly, roomState, ventilateNow, type RoomInput } from '../../lib/core/indoor'
+import {
+  bestVentilationHour,
+  minutesToSafe,
+  roomHourly,
+  roomState,
+  ventilateNow,
+  type RoomInput,
+} from '../../lib/core/indoor'
 import { delhiDay, flat } from './fixtures'
 
 // SCIENCE §4 fixture: 12 m² bedroom (V = 36 m³), windows closed, medium purifier (Q = 250 × 0.8 = 200 m³/h).
-const bedroom: RoomInput = { areaM2: 12, heightM: 3, purifierCadr: CADR_PRESETS.value.medium, windowHabit: 'mostly_closed' }
+const bedroom: RoomInput = {
+  areaM2: 12,
+  heightM: 3,
+  purifierCadr: CADR_PRESETS.value.medium,
+  windowHabit: 'mostly_closed',
+}
 const noPurifier: RoomInput = { ...bedroom, purifierCadr: null }
 const all = Array.from({ length: 24 }, (_, h) => h)
 

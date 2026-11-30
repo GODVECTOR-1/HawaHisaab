@@ -12,7 +12,8 @@ process.loadEnvFile('.env.local')
 const key = process.env.DATA_GOV_IN_API_KEY ?? ''
 const resourceId = process.env.CPCB_RESOURCE_ID || DEFAULT_RESOURCE
 const redact = (text: string) => (key ? text.split(key).join('***') : text)
-const say = (...parts: unknown[]) => console.log(redact(parts.map(p => (typeof p === 'string' ? p : JSON.stringify(p, null, 2))).join(' ')))
+const say = (...parts: unknown[]) =>
+  console.log(redact(parts.map(p => (typeof p === 'string' ? p : JSON.stringify(p, null, 2))).join(' ')))
 
 /** The only place the URL exists. */
 const pageUrl = (offset: number) =>
@@ -57,13 +58,17 @@ async function main() {
   const na = records.filter(r => Object.values(r).some(v => v === 'NA')).length
   const num = (v: unknown) => (v === 'NA' || v === null || v === '' ? NaN : Number(v))
   // Records carry min_value/avg_value/max_value (the declared field names are pollutant_min/_avg/_max).
-  const triples = records.map(r => [num(r.min_value), num(r.avg_value), num(r.max_value)] as const).filter(t => t.every(Number.isFinite))
+  const triples = records
+    .map(r => [num(r.min_value), num(r.avg_value), num(r.max_value)] as const)
+    .filter(t => t.every(Number.isFinite))
   const inside = triples.filter(([lo, avg, hi]) => lo <= avg && avg <= hi).length
   const position = triples.filter(([lo, , hi]) => hi > lo).map(([lo, avg, hi]) => (avg - lo) / (hi - lo))
 
   say('\n── summary ──')
   say(`total records: ${records.length} (API total ${String((bodies[0] as { total?: unknown }).total)})`)
-  say(`distinct stations: ${distinct('station').length}, cities: ${distinct('city').length}, states: ${distinct('state').length}`)
+  say(
+    `distinct stations: ${distinct('station').length}, cities: ${distinct('city').length}, states: ${distinct('state').length}`,
+  )
   say(`distinct pollutant_id: ${distinct('pollutant_id').join(', ')}`)
   say(`field names: ${Object.keys(records[0] ?? {}).join(', ')}`)
   say('declared fields:', (bodies[0] as { field?: unknown }).field ?? null)
@@ -71,9 +76,15 @@ async function main() {
   say(`last_update unparseable: ${stamps.length - parsed.length}; min ${parsed[0]} · max ${parsed[parsed.length - 1]}`)
   say(`now: ${now.toISOString()} UTC = ${todayIst(now)} IST; records with today's IST last_update: ${today}`)
   say(`records with an "NA" value: ${na}`)
-  say(`min ≤ avg ≤ max in ${inside}/${triples.length}; mean (avg − min)/(max − min) = ${(position.reduce((a, b) => a + b, 0) / position.length).toFixed(2)}`)
+  say(
+    `min ≤ avg ≤ max in ${inside}/${triples.length}; mean (avg − min)/(max − min) = ${(position.reduce((a, b) => a + b, 0) / position.length).toFixed(2)}`,
+  )
   say('3 sample records:', records.slice(0, 3))
-  say(today >= 100 ? "\nDONE: ≥ 100 records with today's last_update" : "\nNOT DONE: fewer than 100 records with today's last_update")
+  say(
+    today >= 100
+      ? "\nDONE: ≥ 100 records with today's last_update"
+      : "\nNOT DONE: fewer than 100 records with today's last_update",
+  )
 }
 
 main().catch((err: unknown) => {

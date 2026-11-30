@@ -1,4 +1,15 @@
-import { BREATHING_RATE, CIGARETTE_PM25, DEFAULT_DAY, EXPOSURE_FACTORS, INDOOR, N95_FACTOR, OK_LIMIT, SENSITIVITY, type Activity, type Place } from './constants'
+import {
+  BREATHING_RATE,
+  CIGARETTE_PM25,
+  DEFAULT_DAY,
+  EXPOSURE_FACTORS,
+  INDOOR,
+  N95_FACTOR,
+  OK_LIMIT,
+  SENSITIVITY,
+  type Activity,
+  type Place,
+} from './constants'
 import type { ActivityKind, AgeGroup, CommuteMode, MemberDraft } from './schemas'
 import { fromMinutes, toMinutes } from './time'
 
@@ -13,11 +24,25 @@ export interface Block {
   /** Extra multiplier on the block's concentration, e.g. an N95 on the commute. */
   filter?: number
 }
-export interface DayOptions { bedroomId?: string; homeRoomId?: string; maskCommute?: boolean }
+export interface DayOptions {
+  bedroomId?: string
+  homeRoomId?: string
+  maskCommute?: boolean
+}
 /** Indoor PM2.5 per hour (24 values) for each room id, from indoor.ts roomHourly. */
 export type RoomSeries = Readonly<Record<string, readonly number[]>>
-export interface Totals { twa: number; cigarettes: number; inhaledUg: number }
-export interface BlockResult { block: Block; meanPm25: number; hours: number; cigarettes: number; inhaledUg: number }
+export interface Totals {
+  twa: number
+  cigarettes: number
+  inhaledUg: number
+}
+export interface BlockResult {
+  block: Block
+  meanPm25: number
+  hours: number
+  cigarettes: number
+  inhaledUg: number
+}
 export interface DayResult extends Totals {
   perBlock: BlockResult[]
   /** Totals for the part of the day before `nowHour` (fractional, e.g. 14.5): cigarettes and µg accrued, TWA so far. */
@@ -66,7 +91,9 @@ export function buildDay(member: MemberDraft, opts: DayOptions = {}): Block[] {
     const trip = member.commuteMinutes
     // Home-based commuters (errands) are back after the same default stay; only office/school paints the stay.
     const stay = (away ?? DEFAULT_DAY.office).minutes
-    const ride: Cell = opts.maskCommute ? { ...COMMUTE[member.commuteMode], filter: N95_FACTOR.value } : COMMUTE[member.commuteMode]
+    const ride: Cell = opts.maskCommute
+      ? { ...COMMUTE[member.commuteMode], filter: N95_FACTOR.value }
+      : COMMUTE[member.commuteMode]
     if (away) paint(out + trip, stay, awayCell)
     paint(out, trip, ride)
     paint(out + trip + stay, trip, ride)
@@ -89,12 +116,13 @@ export function buildDay(member: MemberDraft, opts: DayOptions = {}): Block[] {
 }
 
 /** Steady state of the room model with windows closed and no purifier, P·a / (a + k): home without room data. */
-const HOME_FALLBACK = (INDOOR.penetration.value * INDOOR.achClosed.value) / (INDOOR.achClosed.value + INDOOR.deposition.value)
+const HOME_FALLBACK =
+  (INDOOR.penetration.value * INDOOR.achClosed.value) / (INDOOR.achClosed.value + INDOOR.deposition.value)
 
 function concentration(block: Block, hour: number, outdoor: readonly number[], rooms: RoomSeries): number {
   const out = outdoor[hour] ?? 0
   const room = block.place === 'home' && block.roomId !== undefined ? rooms[block.roomId]?.[hour] : undefined
-  const base = block.place === 'home' ? room ?? HOME_FALLBACK * out : EXPOSURE_FACTORS[block.place].value * out
+  const base = block.place === 'home' ? (room ?? HOME_FALLBACK * out) : EXPOSURE_FACTORS[block.place].value * out
   return base * (block.filter ?? 1)
 }
 
@@ -111,7 +139,12 @@ function minutesOf(block: Block): number[] {
  * N95: × filter); TWA = Σ C·t / 24 h; cigarettes = TWA / 22 (Berkeley Earth); inhaled µg = Σ C · VE(age, activity) · t
  * (EPA Exposure Factors Handbook 2011, Table 6-2). Blocks should cover the day once, as buildDay's do.
  */
-export function computeDay(blocks: readonly Block[], hourlyOutdoorPm25: readonly number[], rooms: RoomSeries, ageGroup: AgeGroup): DayResult {
+export function computeDay(
+  blocks: readonly Block[],
+  hourlyOutdoorPm25: readonly number[],
+  rooms: RoomSeries,
+  ageGroup: AgeGroup,
+): DayResult {
   if (hourlyOutdoorPm25.length !== HOURS) throw new RangeError(`hourlyOutdoorPm25 needs ${HOURS} values`)
   const rates = BREATHING_RATE.value[ageGroup]
   const conc = new Array<number>(MIN_PER_DAY).fill(NaN)
@@ -129,7 +162,13 @@ export function computeDay(blocks: readonly Block[], hourlyOutdoorPm25: readonly
       ug += d
     }
     const n = minutes.length
-    return { block, meanPm25: n ? sum / n : 0, hours: n / 60, cigarettes: sum / MIN_PER_DAY / CIGARETTE_PM25.value, inhaledUg: ug }
+    return {
+      block,
+      meanPm25: n ? sum / n : 0,
+      hours: n / 60,
+      cigarettes: sum / MIN_PER_DAY / CIGARETTE_PM25.value,
+      inhaledUg: ug,
+    }
   })
   const totalsUntil = (until: number): Totals => {
     let sum = 0
@@ -153,7 +192,11 @@ export const roundCig = (x: number) => Math.round(x * 10) / 10 + 0
 /** Display rounding (SCIENCE §8): inhaled µg to the nearest 10 (never −0). */
 export const roundUg = (x: number) => Math.round(x / 10) * 10 + 0
 /** A day's totals as the API's budget: cigarettes to 1 decimal, µg to the nearest 10, TWA to an integer. */
-export const toBudget = (t: Totals) => ({ cigToday: roundCig(t.cigarettes), ugToday: roundUg(t.inhaledUg), twa: Math.round(t.twa) + 0 })
+export const toBudget = (t: Totals) => ({
+  cigToday: roundCig(t.cigarettes),
+  ugToday: roundUg(t.inhaledUg),
+  twa: Math.round(t.twa) + 0,
+})
 
 /** Sensitivity s = base(age) + Σ conditions (asthma/COPD +0.5, heart +0.5, pregnancy +0.4), capped at 2.5 (SCIENCE §5, heuristic). */
 export function sensitivity(member: Pick<MemberDraft, 'ageGroup' | 'conditions'>): number {

@@ -6,21 +6,28 @@ import { shareText } from '../lib/ui-format'
 
 // A fake Supabase that records every write in order; members table starts with Riya (m1) and Aarav (m2).
 const calls = vi.hoisted(() => [] as string[])
-const rows = vi.hoisted(() => ({ members: [{ id: 'm1' }, { id: 'm2' }], rooms: [{ id: 'r1' }] }) as Record<string, { id: string }[]>)
+const rows = vi.hoisted(
+  () => ({ members: [{ id: 'm1' }, { id: 'm2' }], rooms: [{ id: 'r1' }] }) as Record<string, { id: string }[]>,
+)
 vi.mock('../lib/supabase/client', () => ({
   supabase: () => ({
     from: (table: string) => {
       let op = ''
       const q = {
         select: () => ((op = 'select'), q),
-        update: (row: Record<string, unknown>) => ((op = `update ${table} ${String(row.nickname ?? row.name ?? row.place_label ?? '')}`), q),
+        update: (row: Record<string, unknown>) => (
+          (op = `update ${table} ${String(row.nickname ?? row.name ?? row.place_label ?? '')}`),
+          q
+        ),
         insert: (row: Record<string, unknown>) => (
           calls.push(`insert ${table} ${String(row.nickname ?? row.name)} sort ${String(row.sort)}`),
           Promise.resolve({ error: null })
         ),
         delete: () => ((op = `delete ${table}`), q),
         eq: (_: string, v: string) =>
-          op === 'select' ? Promise.resolve({ data: rows[table], error: null }) : (calls.push(`${op} ${v}`), Promise.resolve({ error: null })),
+          op === 'select'
+            ? Promise.resolve({ data: rows[table], error: null })
+            : (calls.push(`${op} ${v}`), Promise.resolve({ error: null })),
         in: (_: string, ids: string[]) => (calls.push(`${op} ${ids.join(',')}`), Promise.resolve({ error: null })),
       }
       return q
@@ -62,7 +69,7 @@ describe('saveHousehold', () => {
     ])
   })
 
-  it('deleteHousehold deletes the household (cascade), clears this device\'s cached air and habits, and signs out', async () => {
+  it("deleteHousehold deletes the household (cascade), clears this device's cached air and habits, and signs out", async () => {
     const { deleteHousehold } = await import('../lib/household-edit')
     for (const key of ['hh-last-air', 'hh-habits-m1', 'hh-theme']) localStorage.setItem(key, '1')
     await deleteHousehold('h1')
@@ -74,8 +81,18 @@ describe('saveHousehold', () => {
 
 describe('shareText', () => {
   const t = (key: string, vars: Record<string, string | number> = {}) => `${key} ${JSON.stringify(vars)}`
-  const air = { now: { aqi: 291, band: 'poor', source: { name: 'CPCB · Anand Vihar', observedAt: '2026-11-29T11:00:00+05:30' } } } as unknown as AirResponse
-  const impact = { deltaCig: -0.9, deltaPct: -10, deltaUg: -100, exposureQuantified: true, co2Mode: 'none', deltaCo2g: null, co2Direction: null } as const
+  const air = {
+    now: { aqi: 291, band: 'poor', source: { name: 'CPCB · Anand Vihar', observedAt: '2026-11-29T11:00:00+05:30' } },
+  } as unknown as AirResponse
+  const impact = {
+    deltaCig: -0.9,
+    deltaPct: -10,
+    deltaUg: -100,
+    exposureQuantified: true,
+    co2Mode: 'none',
+    deltaCo2g: null,
+    co2Direction: null,
+  } as const
   const plan = {
     headline: 'Small changes today',
     members: [
@@ -83,7 +100,12 @@ describe('shareText', () => {
         memberId: 'm1',
         summary: '',
         budget: { cigToday: 1, ugToday: 1, twa: 1 },
-        slots: [{ slot: 'morning', items: [{ actionId: 'commute_metro', kind: 'do', text: 'Take the metro', why: '', impact }] }],
+        slots: [
+          {
+            slot: 'morning',
+            items: [{ actionId: 'commute_metro', kind: 'do', text: 'Take the metro', why: '', impact }],
+          },
+        ],
       },
     ],
   } as unknown as PlanResponse

@@ -7,12 +7,20 @@ import { expect, test, type Page } from '@playwright/test'
 
 async function axe(page: Page, name: string) {
   // Let one-shot entrance animations finish (a fading card would be measured at partial opacity); loops never end.
-  await page.waitForFunction(() => document.getAnimations().every(a => a.effect?.getComputedTiming().iterations === Infinity || a.playState !== 'running'))
+  await page.waitForFunction(() =>
+    document
+      .getAnimations()
+      .every(a => a.effect?.getComputedTiming().iterations === Infinity || a.playState !== 'running'),
+  )
   await expect.soft(page.locator('h1'), `${name}: one h1`).toHaveCount(1)
   await expect.soft(page.locator('main#main'), `${name}: main landmark`).toHaveCount(1)
-  const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze()
-  const bad = violations.filter(v => v.impact === 'serious' || v.impact === 'critical')
-  expect.soft(bad.map(v => `${name}: ${v.id} (${v.impact}) ${v.nodes.length}× ${v.nodes[0]?.target.join(' ')}`)).toEqual([])
+  const { violations } = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'])
+    .analyze()
+  const bad = violations.filter(v => v.impact === 'moderate' || v.impact === 'serious' || v.impact === 'critical')
+  expect
+    .soft(bad.map(v => `${name}: ${v.id} (${v.impact}) ${v.nodes.length}× ${v.nodes[0]?.target.join(' ')}`))
+    .toEqual([])
 }
 
 test('a new family, from Welcome to Delete my data', async ({ page }) => {
@@ -74,6 +82,7 @@ test('a new family, from Welcome to Delete my data', async ({ page }) => {
 
   // Settings → Delete my data → back on Welcome.
   await page.goto('/settings')
+  await expect(page.getByRole('button', { name: 'Delete my data' })).toBeEnabled() // loaded, not mid-fade from disabled
   await axe(page, 'settings')
   await page.getByRole('button', { name: 'Delete my data' }).click()
   await page.getByRole('button', { name: 'Delete data' }).click()

@@ -1,5 +1,16 @@
 import { describe, expect, it } from 'vitest'
-import { clockIst, formatClock, fromMinutes, hourClock, hourIst, parseCpcbLastUpdate, slotOf, slotOfHour, todayIst, toMinutes } from '../../lib/core/time'
+import {
+  clockIst,
+  formatClock,
+  fromMinutes,
+  hourClock,
+  hourIst,
+  parseCpcbLastUpdate,
+  slotOf,
+  slotOfHour,
+  todayIst,
+  toMinutes,
+} from '../../lib/core/time'
 
 // 00:30 IST on 29 Nov is still 28 Nov in UTC; 23:30 IST is 18:00 UTC the same day.
 const justAfterMidnight = new Date('2026-11-28T19:00:00Z')
@@ -19,7 +30,14 @@ describe('IST dates and slots', () => {
     expect(slotOf(lateEvening)).toBe('evening')
   })
   it('slot boundaries at 12:00 and 17:00', () => {
-    expect([0, 11, 12, 16, 17, 23].map(slotOfHour)).toEqual(['morning', 'morning', 'afternoon', 'afternoon', 'evening', 'evening'])
+    expect([0, 11, 12, 16, 17, 23].map(slotOfHour)).toEqual([
+      'morning',
+      'morning',
+      'afternoon',
+      'afternoon',
+      'evening',
+      'evening',
+    ])
   })
 })
 
@@ -41,7 +59,13 @@ describe('parseCpcbLastUpdate', () => {
 
 describe('clocks', () => {
   it('formats English clocks with am/pm', () => {
-    expect(['08:30', '14:00', '00:15', '12:00', '24:00'].map(c => formatClock(c, 'en'))).toEqual(['8:30 am', '2:00 pm', '12:15 am', '12:00 pm', '12:00 am'])
+    expect(['08:30', '14:00', '00:15', '12:00', '24:00'].map(c => formatClock(c, 'en'))).toEqual([
+      '8:30 am',
+      '2:00 pm',
+      '12:15 am',
+      '12:00 pm',
+      '12:00 am',
+    ])
   })
   it('formats Hindi clocks with a part of day and ASCII digits', () => {
     const hindi = ['02:00', '08:30', '14:00', '17:45', '21:00'].map(c => formatClock(c, 'hi'))

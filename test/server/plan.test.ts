@@ -13,7 +13,11 @@ const at = <T>(value: T | undefined): T => {
 }
 
 // POST /api/plan with a fake Gemini, a fake Supabase (RLS = only the session's households exist) and warm air.
-const env = vi.hoisted(() => ({ GEMINI_API_KEY: 'test-key' as string | undefined, GEMINI_MODEL: 'gemini-3.8-flash', GEMINI_DAILY_CAP: 1000 }))
+const env = vi.hoisted(() => ({
+  GEMINI_API_KEY: 'test-key' as string | undefined,
+  GEMINI_MODEL: 'gemini-3.8-flash',
+  GEMINI_DAILY_CAP: 1000,
+}))
 vi.mock('../../lib/env', () => ({ env }))
 const generateContent = vi.hoisted(() => vi.fn())
 vi.mock('@google/genai', async importOriginal => ({
@@ -43,8 +47,16 @@ vi.mock('next/cache', () => ({
 }))
 
 // Delhi winter day (hourly PM2.5, IST 0–23) and the air the route reads without waiting.
-const DAY = [215, 222, 228, 224, 210, 196, 188, 199, 207, 192, 170, 148, 126, 108, 96, 99, 112, 134, 162, 189, 206, 218, 226, 220]
-const source = { kind: 'cpcb_station' as const, name: 'CPCB · Anand Vihar', distanceKm: 0.5, observedAt: '2026-11-29T11:00:00+05:30', stale: false }
+const DAY = [
+  215, 222, 228, 224, 210, 196, 188, 199, 207, 192, 170, 148, 126, 108, 96, 99, 112, 134, 162, 189, 206, 218, 226, 220,
+]
+const source = {
+  kind: 'cpcb_station' as const,
+  name: 'CPCB · Anand Vihar',
+  distanceKm: 0.5,
+  observedAt: '2026-11-29T11:00:00+05:30',
+  stale: false,
+}
 const AIR: AirResponse = {
   location: { lat: 28.65, lon: 77.32, label: 'Delhi' },
   now: { aqi: 312, band: 'very_poor', dominant: 'pm25', pm25: 137, source },
@@ -114,15 +126,46 @@ const family = (prefix: string) => ({
     }),
   ],
   rooms: [
-    { id: `${prefix}-r1`, sort: 0, name: 'Bedroom', kind: 'bedroom', area_m2: 12, height_m: 3, purifier_cadr: 250, window_habit: 'mostly_closed' },
-    { id: `${prefix}-r2`, sort: 1, name: "Dadi's room", kind: 'bedroom', area_m2: 10, height_m: 3, purifier_cadr: null, window_habit: 'open_morning' },
-    { id: `${prefix}-r3`, sort: 2, name: 'Living', kind: 'living', area_m2: 20, height_m: 3, purifier_cadr: null, window_habit: 'open_often' },
+    {
+      id: `${prefix}-r1`,
+      sort: 0,
+      name: 'Bedroom',
+      kind: 'bedroom',
+      area_m2: 12,
+      height_m: 3,
+      purifier_cadr: 250,
+      window_habit: 'mostly_closed',
+    },
+    {
+      id: `${prefix}-r2`,
+      sort: 1,
+      name: "Dadi's room",
+      kind: 'bedroom',
+      area_m2: 10,
+      height_m: 3,
+      purifier_cadr: null,
+      window_habit: 'open_morning',
+    },
+    {
+      id: `${prefix}-r3`,
+      sort: 2,
+      name: 'Living',
+      kind: 'living',
+      area_m2: 20,
+      height_m: 3,
+      purifier_cadr: null,
+      window_habit: 'open_often',
+    },
   ],
 })
 const A = family('a')
 const B = family('b')
 
-const db = vi.hoisted(() => ({ households: new Map<string, unknown>(), plans: [] as Record<string, unknown>[], upserts: [] as Record<string, unknown>[] }))
+const db = vi.hoisted(() => ({
+  households: new Map<string, unknown>(),
+  plans: [] as Record<string, unknown>[],
+  upserts: [] as Record<string, unknown>[],
+}))
 function query(table: string) {
   const filters: Record<string, unknown> = {}
   let upserted: Record<string, unknown> | null = null
@@ -148,7 +191,10 @@ function query(table: string) {
   return q
 }
 vi.mock('../../lib/server/supabase', () => ({
-  createSupabase: () => ({ auth: { getUser: async () => ({ data: { user: { id: 'user-1' } }, error: null }) }, from: query }),
+  createSupabase: () => ({
+    auth: { getUser: async () => ({ data: { user: { id: 'user-1' } }, error: null }) },
+    from: query,
+  }),
 }))
 
 /** A valid Gemini answer for whatever input it gets: each member gets a candidate no earlier member got. */
@@ -157,22 +203,31 @@ function answer(input: PlanInput) {
   const members = input.members.map(m => {
     const pick = m.candidateActions.find(a => !used.has(a.id)) ?? m.candidateActions[0]
     if (pick) used.add(pick.id)
-    const items = pick ? [{ actionId: pick.id, kind: 'do', text: `${m.nickname}, try this today`, why: `It fits ${m.nickname}'s day.` }] : []
+    const items = pick
+      ? [{ actionId: pick.id, kind: 'do', text: `${m.nickname}, try this today`, why: `It fits ${m.nickname}'s day.` }]
+      : []
     return { key: m.key, summary: `A plan for ${m.nickname}.`, slots: [{ slot: 'morning', items }] }
   })
   return {
     headline: 'Small changes, cleaner breaths today',
     members,
-    household: input.householdActions.slice(0, 2).map(a => ({ actionId: a.id, text: 'Do this at home', why: 'Less smoke indoors.' })),
+    household: input.householdActions
+      .slice(0, 2)
+      .map(a => ({ actionId: a.id, text: 'Do this at home', why: 'Less smoke indoors.' })),
   }
 }
-const inputOf = (call: unknown[]) => JSON.parse(String((call[0] as { contents: string }).contents).split('\n\n')[0] ?? '') as PlanInput
+const inputOf = (call: unknown[]) =>
+  JSON.parse(String((call[0] as { contents: string }).contents).split('\n\n')[0] ?? '') as PlanInput
 const reply = (body: unknown) => ({ text: JSON.stringify(body), candidates: [{ finishReason: 'STOP' }] })
-const valid = () => generateContent.mockImplementation(async (req: { contents: string }) => reply(answer(inputOf([req]))))
+const valid = () =>
+  generateContent.mockImplementation(async (req: { contents: string }) => reply(answer(inputOf([req]))))
 
 async function plan(body: Record<string, unknown>) {
   const { POST } = await import('../../app/api/plan/route')
-  const req = new NextRequest('http://localhost/api/plan', { method: 'POST', body: JSON.stringify({ lang: 'en', ...body }) })
+  const req = new NextRequest('http://localhost/api/plan', {
+    method: 'POST',
+    body: JSON.stringify({ lang: 'en', ...body }),
+  })
   const get = req.headers.get.bind(req.headers)
   req.headers.get = (name: string) => {
     if (cache.inside) throw new Error('request headers read inside unstable_cache')
@@ -219,11 +274,18 @@ describe('POST /api/plan', () => {
       planId: 'plan-1',
       air: { band: 'very_poor', aqi: 312 },
     })
-    expect(body.members.map((m: { memberId: string }) => m.memberId)).toEqual(['a-riya', 'a-aarav', 'a-dadi', 'a-kabir'])
+    expect(body.members.map((m: { memberId: string }) => m.memberId)).toEqual([
+      'a-riya',
+      'a-aarav',
+      'a-dadi',
+      'a-kabir',
+    ])
     const first = body.members[0].slots[0].items[0]
     expect(first.impact.exposureQuantified ? first.impact.deltaCig : -1).toBeLessThan(0)
     expect(body.members[0].budget.cigToday).toBeGreaterThan(0)
-    expect(db.upserts).toEqual([expect.objectContaining({ household_id: A.id, for_date: '2026-11-29', generated_by: 'gemini', lang: 'en' })])
+    expect(db.upserts).toEqual([
+      expect.objectContaining({ household_id: A.id, for_date: '2026-11-29', generated_by: 'gemini', lang: 'en' }),
+    ])
     // Gemini saw positional keys only, never database ids.
     expect(JSON.stringify(generateContent.mock.calls[0]?.[0])).not.toMatch(/a-riya|a0000000/)
   })
@@ -246,7 +308,13 @@ describe('POST /api/plan', () => {
       return reply(out)
     })
     const { body } = await plan({ householdId: A.id })
-    expect(body).toMatchObject({ generatedBy: 'rules', fallbackReason: 'invalid_output', planId: null, model: null, cached: false })
+    expect(body).toMatchObject({
+      generatedBy: 'rules',
+      fallbackReason: 'invalid_output',
+      planId: null,
+      model: null,
+      cached: false,
+    })
     expect(generateContent).toHaveBeenCalledTimes(2)
     expect(db.upserts).toEqual([])
     valid()
@@ -276,9 +344,21 @@ describe('POST /api/plan', () => {
   })
 
   it.each([
-    [(): void => void generateContent.mockRejectedValue(new ApiError({ status: 429, message: 'busy' })), 'upstream_busy', true],
-    [(): void => void generateContent.mockRejectedValue(new ApiError({ status: 503, message: 'overloaded' })), 'upstream', true],
-    [(): void => void generateContent.mockRejectedValue(new ApiError({ status: 403, message: 'denied' })), 'unavailable', false],
+    [
+      (): void => void generateContent.mockRejectedValue(new ApiError({ status: 429, message: 'busy' })),
+      'upstream_busy',
+      true,
+    ],
+    [
+      (): void => void generateContent.mockRejectedValue(new ApiError({ status: 503, message: 'overloaded' })),
+      'upstream',
+      true,
+    ],
+    [
+      (): void => void generateContent.mockRejectedValue(new ApiError({ status: 403, message: 'denied' })),
+      'unavailable',
+      false,
+    ],
     [(): void => void (env.GEMINI_API_KEY = undefined), 'unavailable', false],
     [(): void => void (env.GEMINI_DAILY_CAP = 0), 'cap', false],
   ] as const)('fallbackReason %#: %s (aiAvailable %s)', async (arrange, reason, available) => {
@@ -303,7 +383,12 @@ describe('POST /api/plan', () => {
     const { body } = await plan({ householdId: B.id })
     expect(generateContent).toHaveBeenCalledTimes(1)
     expect(body).toMatchObject({ generatedBy: 'gemini', cached: true })
-    expect(body.members.map((m: { memberId: string }) => m.memberId)).toEqual(['b-riya', 'b-aarav', 'b-dadi', 'b-kabir'])
+    expect(body.members.map((m: { memberId: string }) => m.memberId)).toEqual([
+      'b-riya',
+      'b-aarav',
+      'b-dadi',
+      'b-kabir',
+    ])
   })
 
   it('a different language is a different input (no shared plan)', async () => {
@@ -329,7 +414,8 @@ describe('input_hash', () => {
     air: { ...AIR, now: { ...AIR.now, band, source: { ...source, ...over } } },
     day: DAY,
   })
-  const hash = (air: ReturnType<typeof airWith>, lang: 'en' | 'hi' = 'en', date = '2026-11-29') => buildPlanContext(row, air, lang, date, 12).hash
+  const hash = (air: ReturnType<typeof airWith>, lang: 'en' | 'hi' = 'en', date = '2026-11-29') =>
+    buildPlanContext(row, air, lang, date, 12).hash
 
   it('stays the same when only the source name or observed time changes', () => {
     const base = hash(airWith({}))
@@ -345,6 +431,9 @@ describe('input_hash', () => {
   })
 
   it('still gives Gemini the source and observed time', () => {
-    expect(buildPlanContext(row, airWith({}), 'en', '2026-11-29', 12).input.air).toMatchObject({ source: source.name, observedAt: source.observedAt })
+    expect(buildPlanContext(row, airWith({}), 'en', '2026-11-29', 12).input.air).toMatchObject({
+      source: source.name,
+      observedAt: source.observedAt,
+    })
   })
 })

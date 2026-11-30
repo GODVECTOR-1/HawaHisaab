@@ -48,7 +48,14 @@ const RESIDENT: MemberDraft = {
 }
 
 /** Room states and tips for `day` (24 hourly outdoor PM2.5 values); only `roomId` when given. */
-export function buildRoomContext(row: HouseholdRow, day: number[], band: Band, lang: Lang, nowHour: number, roomId?: string): RoomContext {
+export function buildRoomContext(
+  row: HouseholdRow,
+  day: number[],
+  band: Band,
+  lang: Lang,
+  nowHour: number,
+  roomId?: string,
+): RoomContext {
   const context = { hourlyOutdoorPm25: day, fromHour: nowHour }
   const rooms = bySort(row.rooms)
     .map((r, i): CoachRoom => {
@@ -141,7 +148,11 @@ export function rulesRooms(ctx: RoomContext, lang: Lang): AiRooms {
     rooms: ctx.rooms.map(r => {
       const own = r.candidates.slice(0, 3)
       const tips = [...own, ...left.splice(0, 3 - own.length)]
-      return { key: r.key, explanation: explain(r, lang), tips: tips.map(a => ({ actionId: a.id, text: actionText(a, lang, ctx.worst) })) }
+      return {
+        key: r.key,
+        explanation: explain(r, lang),
+        tips: tips.map(a => ({ actionId: a.id, text: actionText(a, lang, ctx.worst) })),
+      }
     }),
   }
 }

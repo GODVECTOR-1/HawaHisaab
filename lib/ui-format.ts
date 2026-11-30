@@ -52,7 +52,12 @@ export function shareText(o: {
   const { air, plan, names, lang, url, t } = o
   const lines: string[] = []
   if (air) {
-    const vars = { aqi: air.now.aqi ?? '', band: t(`bands.${air.now.band}`), source: air.now.source.name, time: timeLabel(air.now.source.observedAt, lang) }
+    const vars = {
+      aqi: air.now.aqi ?? '',
+      band: t(`bands.${air.now.band}`),
+      source: air.now.source.name,
+      time: timeLabel(air.now.source.observedAt, lang),
+    }
     lines.push(t(air.now.aqi === null ? 'share.airNoAqi' : 'share.air', vars))
   }
   if (plan) {

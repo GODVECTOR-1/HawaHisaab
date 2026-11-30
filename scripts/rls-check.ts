@@ -29,7 +29,10 @@ const client = () => createClient(url, key, { auth: { persistSession: false, aut
 async function signIn(): Promise<SupabaseClient> {
   const db = client()
   const { error } = await db.auth.signInAnonymously()
-  if (error) throw new Error(`Anonymous sign-in failed (${error.code ?? error.status}). Enable it in Supabase → Authentication → Sign In / Providers.`)
+  if (error)
+    throw new Error(
+      `Anonymous sign-in failed (${error.code ?? error.status}). Enable it in Supabase → Authentication → Sign In / Providers.`,
+    )
   return db
 }
 
@@ -42,13 +45,23 @@ async function createHousehold(db: SupabaseClient, name: string): Promise<string
     rooms: [{ name: 'Bedroom', kind: 'bedroom', areaM2: 12 }],
   }
   const { data, error } = await db.rpc('create_household', { payload })
-  if (error || typeof data !== 'string') throw new Error(`create_household failed (${error?.code ?? 'no id'}). Has supabase/migrations/0001_init.sql been run?`)
+  if (error || typeof data !== 'string')
+    throw new Error(
+      `create_household failed (${error?.code ?? 'no id'}). Has supabase/migrations/0001_init.sql been run?`,
+    )
   return data
 }
 
 /** Every row id of one household, by table (adds a plan row so plans are covered too). */
 async function rowsOf(db: SupabaseClient, householdId: string): Promise<Record<Table, string>> {
-  const plan = { household_id: householdId, for_date: '2026-01-01', lang: 'en', input_hash: 'rls-check', generated_by: 'rules', plan: {} }
+  const plan = {
+    household_id: householdId,
+    for_date: '2026-01-01',
+    lang: 'en',
+    input_hash: 'rls-check',
+    generated_by: 'rules',
+    plan: {},
+  }
   const { error } = await db.from('plans').insert(plan)
   if (error) throw new Error(`plans insert failed (${error.code})`)
   const ids = { households: householdId } as Record<Table, string>
@@ -60,7 +73,8 @@ async function rowsOf(db: SupabaseClient, householdId: string): Promise<Record<T
   return ids
 }
 
-const count = async (db: SupabaseClient, table: Table, column: string, value: string) => (await db.from(table).select('id').eq(column, value)).data?.length ?? 0
+const count = async (db: SupabaseClient, table: Table, column: string, value: string) =>
+  (await db.from(table).select('id').eq(column, value)).data?.length ?? 0
 /** An attempt is blocked when it errors or touches no rows. */
 const blocked = (r: { data: unknown[] | null; error: unknown }) => r.error !== null || (r.data?.length ?? 0) === 0
 
@@ -71,7 +85,10 @@ async function main(): Promise<void> {
   let hidB = ''
   try {
     hidA = await createHousehold(a, 'RLS check A')
-    check('create_household twice returns the same household', (await createHousehold(a, 'RLS check A, retry')) === hidA)
+    check(
+      'create_household twice returns the same household',
+      (await createHousehold(a, 'RLS check A, retry')) === hidA,
+    )
     hidB = await createHousehold(b, 'RLS check B')
     const rowsA = await rowsOf(a, hidA)
     const rowsB = await rowsOf(b, hidB)
@@ -80,13 +97,22 @@ async function main(): Promise<void> {
     for (const [table, id] of Object.entries(rowsA) as [Table, string][]) {
       check(`A reads its own ${table} row`, (await count(a, table, 'id', id)) === 1)
       check(`B can't select A's ${table} row`, (await count(b, table, 'id', id)) === 0)
-      check(`B can't update A's ${table} row`, blocked(await b.from(table).update(EDIT[table]).eq('id', id).select('id')))
+      check(
+        `B can't update A's ${table} row`,
+        blocked(await b.from(table).update(EDIT[table]).eq('id', id).select('id')),
+      )
       check(`B can't delete A's ${table} row`, blocked(await b.from(table).delete().eq('id', id).select('id')))
       check(`A's ${table} row survived`, (await count(a, table, 'id', id)) === 1)
     }
     for (const table of CHILDREN) {
-      check(`B can't move its ${table} row into A's household`, blocked(await b.from(table).update({ household_id: hidA }).eq('id', rowsB[table]).select('id')))
-      check(`B can't move A's ${table} row into B's household`, blocked(await b.from(table).update({ household_id: hidB }).eq('id', rowsA[table]).select('id')))
+      check(
+        `B can't move its ${table} row into A's household`,
+        blocked(await b.from(table).update({ household_id: hidA }).eq('id', rowsB[table]).select('id')),
+      )
+      check(
+        `B can't move A's ${table} row into B's household`,
+        blocked(await b.from(table).update({ household_id: hidB }).eq('id', rowsA[table]).select('id')),
+      )
       check(`A's household still has exactly one ${table} row`, (await count(a, table, 'household_id', hidA)) === 1)
     }
     check(

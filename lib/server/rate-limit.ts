@@ -13,7 +13,8 @@ export function ipKey(ip: string | undefined): string {
   const [head = '', tail] = ip.split('::')
   const left = head ? head.split(':') : []
   const right = tail ? tail.split(':') : []
-  const groups = tail === undefined ? left : [...left, ...Array<string>(8 - left.length - right.length).fill('0'), ...right]
+  const groups =
+    tail === undefined ? left : [...left, ...Array<string>(8 - left.length - right.length).fill('0'), ...right]
   const prefix = groups.slice(0, 4).map(g => (parseInt(g, 16) || 0).toString(16))
   return `${prefix.join(':')}::/64`
 }

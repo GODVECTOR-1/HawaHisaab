@@ -1,7 +1,12 @@
 import { FORECAST } from './constants'
 import { hourClock } from './time'
 
-export interface CleanWindow { start: string; end: string; meanPm25: number; leastBad: boolean }
+export interface CleanWindow {
+  start: string
+  end: string
+  meanPm25: number
+  leastBad: boolean
+}
 
 const { minScale, maxScale, fadeHours, windowFrom, windowTo } = FORECAST.value
 const usable = (v: number | null | undefined): v is number => typeof v === 'number' && Number.isFinite(v) && v > 0
@@ -37,19 +42,35 @@ export function adjustOutlook(omHourly: readonly number[], r0: number, nowIndex:
  * Clean-air windows within [from, to) of a day's hourly PM2.5 (index = IST hour): runs of ≥ 1 h with
  * adj(h) ≤ okLimit, best 2 by mean. If none qualify, the lowest 2-h rolling mean as one "least-bad" window (SCIENCE §3.4).
  */
-export function cleanWindows(adjusted: readonly number[], okLimit: number, from: number = windowFrom, to: number = windowTo): CleanWindow[] {
+export function cleanWindows(
+  adjusted: readonly number[],
+  okLimit: number,
+  from: number = windowFrom,
+  to: number = windowTo,
+): CleanWindow[] {
   const end = Math.min(to, adjusted.length)
   const runs: { start: number; end: number; values: number[] }[] = []
   for (let h = Math.max(0, from); h < end; h++) {
     const value = adjusted[h] ?? NaN
     const last = runs[runs.length - 1]
     if (!(value <= okLimit)) continue
-    if (last && last.end === h) { last.end = h + 1; last.values.push(value) } else runs.push({ start: h, end: h + 1, values: [value] })
+    if (last && last.end === h) {
+      last.end = h + 1
+      last.values.push(value)
+    } else runs.push({ start: h, end: h + 1, values: [value] })
   }
-  const window = (start: number, stop: number, values: number[], leastBad: boolean): CleanWindow =>
-    ({ start: hourClock(start), end: hourClock(stop), meanPm25: Math.round(mean(values)), leastBad })
+  const window = (start: number, stop: number, values: number[], leastBad: boolean): CleanWindow => ({
+    start: hourClock(start),
+    end: hourClock(stop),
+    meanPm25: Math.round(mean(values)),
+    leastBad,
+  })
   if (runs.length) {
-    return runs.map(r => ({ ...r, m: mean(r.values) })).sort((a, b) => a.m - b.m).slice(0, 2).map(r => window(r.start, r.end, r.values, false))
+    return runs
+      .map(r => ({ ...r, m: mean(r.values) }))
+      .sort((a, b) => a.m - b.m)
+      .slice(0, 2)
+      .map(r => window(r.start, r.end, r.values, false))
   }
   const width = Math.min(2, end - from)
   let best: { start: number; values: number[]; m: number } | null = null
@@ -63,7 +84,13 @@ export function cleanWindows(adjusted: readonly number[], okLimit: number, from:
 
 /** The `n` hours with the highest PM2.5, in time order (the "worst hours" to keep windows shut). */
 export function worstHours(hourly: readonly number[], n = 4): number[] {
-  return hourly.map((v, h) => ({ v, h })).filter(x => Number.isFinite(x.v)).sort((a, b) => b.v - a.v).slice(0, n).map(x => x.h).sort((a, b) => a - b)
+  return hourly
+    .map((v, h) => ({ v, h }))
+    .filter(x => Number.isFinite(x.v))
+    .sort((a, b) => b.v - a.v)
+    .slice(0, n)
+    .map(x => x.h)
+    .sort((a, b) => a - b)
 }
 
 /** Hour indices → merged 'HH:00-HH:00' ranges, e.g. [7, 8, 9, 20] → ['07:00-10:00', '20:00-21:00']. */

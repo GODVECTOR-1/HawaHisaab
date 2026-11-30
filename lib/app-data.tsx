@@ -1,7 +1,16 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react'
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from 'react'
 import { api } from './api'
 import { AirResponse, type HouseholdDraft, type MemberDraft, type PlanResponse, type RoomDraft } from './core/schemas'
 import { HOUSEHOLD_SELECT, HouseholdRow, bySort, toMember, toRoom } from './household-row'
@@ -13,7 +22,10 @@ import { supabase } from './supabase/client'
 
 export type Member = MemberDraft & { id: string }
 export type Room = RoomDraft & { id: string }
-export type Household = Pick<HouseholdDraft, 'lat' | 'lon' | 'placeLabel' | 'lang' | 'cookingFuel' | 'indoorSources'> & {
+export type Household = Pick<
+  HouseholdDraft,
+  'lat' | 'lon' | 'placeLabel' | 'lang' | 'cookingFuel' | 'indoorSources'
+> & {
   id: string
   members: Member[]
   rooms: Room[]
@@ -149,7 +161,11 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
   }, [householdId, lang, retries, planKey, loads])
 
   // Read once on the client (null while server-rendering, so hydration matches).
-  const cacheRaw = useSyncExternalStore(noSubscribe, () => localStorage.getItem(AIR_CACHE), () => null)
+  const cacheRaw = useSyncExternalStore(
+    noSubscribe,
+    () => localStorage.getItem(AIR_CACHE),
+    () => null,
+  )
   const cached = useMemo(() => cachedAir(cacheRaw), [cacheRaw])
 
   const retryPlan = useCallback(() => setRetries(n => n + 1), [])
@@ -179,4 +195,5 @@ export function useAppData(): AppData {
 }
 
 /** The member's row by id, from the loaded household. */
-export const memberOf = (household: Household | null, id: string): Member | undefined => household?.members.find(m => m.id === id)
+export const memberOf = (household: Household | null, id: string): Member | undefined =>
+  household?.members.find(m => m.id === id)

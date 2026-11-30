@@ -17,7 +17,8 @@
     "eval:ai": "tsx --conditions=react-server scripts/eval-ai.ts",
     "check:rls": "tsx scripts/rls-check.ts",
     "e2e": "next build && playwright test",
-    "lighthouse": "tsx scripts/lighthouse.ts"
+    "lighthouse": "tsx scripts/lighthouse.ts",
+    "format:check": "prettier --check ."
   },
   "dependencies": {
     "@base-ui/react": "^1.5.0",

@@ -12,7 +12,11 @@ const omWeather = fixture('openmeteo-weather.json')
 const omGeo = fixture('openmeteo-geocode.json')
 
 const KEY = 'test-data-gov-key-0123456789'
-const env = vi.hoisted(() => ({ DATA_GOV_IN_API_KEY: '', CPCB_RESOURCE_ID: '3b01bcb8-0b14-4abf-b6f2-c1bfd384ba69', cpcbConfigured: true }))
+const env = vi.hoisted(() => ({
+  DATA_GOV_IN_API_KEY: '',
+  CPCB_RESOURCE_ID: '3b01bcb8-0b14-4abf-b6f2-c1bfd384ba69',
+  cpcbConfigured: true,
+}))
 vi.mock('../../lib/env', () => ({ env }))
 const after = vi.hoisted(() => vi.fn<(task: Promise<unknown>) => void>())
 vi.mock('next/server', async importOriginal => ({ ...(await importOriginal<typeof import('next/server')>()), after }))
@@ -38,17 +42,24 @@ const upstream: { cpcb: Mode; om: Mode; weather: Mode; geo: Mode } = { cpcb: 'ok
 const fetchMock = vi.fn(async (input: string | URL | Request): Promise<Response> => {
   const url = new URL(String(input))
   const mode =
-    { 'api.data.gov.in': upstream.cpcb, 'air-quality-api.open-meteo.com': upstream.om, 'api.open-meteo.com': upstream.weather }[url.hostname] ?? upstream.geo
+    {
+      'api.data.gov.in': upstream.cpcb,
+      'air-quality-api.open-meteo.com': upstream.om,
+      'api.open-meteo.com': upstream.weather,
+    }[url.hostname] ?? upstream.geo
   if (mode === 'down') throw new TypeError('fetch failed')
   if (mode === 'error') return new Response('<html>Bad Gateway</html>', { status: 503 })
   if (mode === 'empty') return Response.json({ total: 0, records: [] })
   if (mode === 'slow') await new Promise(resolve => setTimeout(resolve, 5000))
   if (url.hostname === 'api.data.gov.in') return Response.json(cpcbPages[Number(url.searchParams.get('offset')) / 1000])
-  return Response.json({ 'air-quality-api.open-meteo.com': omAir, 'api.open-meteo.com': omWeather }[url.hostname] ?? omGeo)
+  return Response.json(
+    { 'air-quality-api.open-meteo.com': omAir, 'api.open-meteo.com': omWeather }[url.hostname] ?? omGeo,
+  )
 })
 
 let ip = 0
-const request = (path: string) => new NextRequest(`http://localhost${path}`, { headers: { 'x-real-ip': `198.51.100.${++ip}` } })
+const request = (path: string) =>
+  new NextRequest(`http://localhost${path}`, { headers: { 'x-real-ip': `198.51.100.${++ip}` } })
 async function air(query = 'lat=28.65&lon=77.32') {
   const { GET } = await import('../../app/api/air/route')
   const res = await GET(request(`/api/air?${query}`))
@@ -93,9 +104,17 @@ describe('GET /api/air', () => {
     expect(body.outlook.at(-1)?.time).toBe('2026-11-30T23:00:00+05:30') // the fixture ends there (< 48 h ahead)
     expect(body.cleanWindows.length).toBeGreaterThan(0)
     for (const w of body.cleanWindows) expect(w.start >= '12:00' && w.end <= '22:00').toBe(true)
-    expect(body.weather).toMatchObject({ code: expect.any(Number), isDay: true, observedAt: expect.stringMatching(/\+05:30$/) })
+    expect(body.weather).toMatchObject({
+      code: expect.any(Number),
+      isDay: true,
+      observedAt: expect.stringMatching(/\+05:30$/),
+    })
     expect(body.updatedAt).toBe('2026-11-29T12:30:00+05:30')
-    expect(JSON.parse(String(log.mock.calls.at(-1)?.[0]))).toMatchObject({ route: '/api/air', status: 200, source: 'cpcb' })
+    expect(JSON.parse(String(log.mock.calls.at(-1)?.[0]))).toMatchObject({
+      route: '/api/air',
+      status: 200,
+      source: 'cpcb',
+    })
   })
 
   it('stale (> 3 h): the Open-Meteo estimate; a stale station is still used when Open-Meteo is down', async () => {
@@ -183,7 +202,12 @@ describe('GET /api/air', () => {
     const { res, body } = await air()
     expect(res.status).toBe(502)
     expect(res.headers.get('retry-after')).toBe('60')
-    expect(body).toMatchObject({ code: 'AIR_UNAVAILABLE', retryAfter: 60, upstreams: { cpcb: 'error', openMeteo: 'http_503' }, lastGoodAt: null })
+    expect(body).toMatchObject({
+      code: 'AIR_UNAVAILABLE',
+      retryAfter: 60,
+      upstreams: { cpcb: 'error', openMeteo: 'http_503' },
+      lastGoodAt: null,
+    })
     expect(JSON.stringify(body)).not.toMatch(new RegExp(`${KEY}|https?://(?!github)`))
   })
 
@@ -203,13 +227,16 @@ describe('buildStationIndex', () => {
     expect(JSON.stringify(index).length).toBeLessThan(200_000) // far under the 2 MB cache item limit
   })
 
-  it.each(['down', 'error', 'empty'] as const)('throws on a %s response, without the key or URL in the message', async mode => {
-    upstream.cpcb = mode
-    const { buildStationIndex } = await import('../../lib/server/cpcb')
-    const err = await buildStationIndex().catch((e: unknown) => e)
-    expect(err).toBeInstanceOf(Error)
-    expect(String(err)).not.toMatch(new RegExp(`${KEY}|data\\.gov\\.in`))
-  })
+  it.each(['down', 'error', 'empty'] as const)(
+    'throws on a %s response, without the key or URL in the message',
+    async mode => {
+      upstream.cpcb = mode
+      const { buildStationIndex } = await import('../../lib/server/cpcb')
+      const err = await buildStationIndex().catch((e: unknown) => e)
+      expect(err).toBeInstanceOf(Error)
+      expect(String(err)).not.toMatch(new RegExp(`${KEY}|data\\.gov\\.in`))
+    },
+  )
 })
 
 describe('GET /api/places', () => {
@@ -223,7 +250,12 @@ describe('GET /api/places', () => {
     upstream.cpcb = 'down'
     const { res, body } = await places('delhi')
     expect(res.status).toBe(200)
-    expect(body.places[0]).toEqual({ name: 'Delhi', admin1: 'National Capital Territory of Delhi', lat: 28.65, lon: 77.23 })
+    expect(body.places[0]).toEqual({
+      name: 'Delhi',
+      admin1: 'National Capital Territory of Delhi',
+      lat: 28.65,
+      lon: 77.23,
+    })
     expect(body.places.length).toBeLessThanOrEqual(10)
     const url = new URL(String(fetchMock.mock.calls[0]?.[0]))
     expect(url.searchParams.get('countryCode')).toBe('IN')

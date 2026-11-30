@@ -5,7 +5,11 @@ import type { AgeGroup, CommuteMode, Condition, WindowHabit } from './schemas'
  * standards and definitions; everything SCIENCE.md marks VERIFY or "assumption" stays false until task C-2
  * checks it against the cited source.
  */
-export interface Constant<T> { readonly value: T; readonly source: string; readonly verified: boolean }
+export interface Constant<T> {
+  readonly value: T
+  readonly source: string
+  readonly verified: boolean
+}
 const fact = <T>(value: T, source: string, verified = false): Constant<T> => ({ value, source, verified })
 
 // ── AQI (SCIENCE §1) ─────────────────────────────────────────────────────────────
@@ -38,7 +42,8 @@ export const MIN_POLLUTANTS = fact(3, 'CPCB NAQI validity rule', true)
 
 // ── Exposure (SCIENCE §2) ────────────────────────────────────────────────────────
 /** Microenvironment of a day block. `home` uses the indoor room model (SCIENCE §4). */
-export type Place = 'outdoor' | 'roadside' | 'auto' | 'two_wheeler' | 'bus' | 'car_open' | 'car_ac' | 'metro' | 'office' | 'home'
+export type Place =
+  'outdoor' | 'roadside' | 'auto' | 'two_wheeler' | 'bus' | 'car_open' | 'car_ac' | 'metro' | 'office' | 'home'
 /** Breathing-rate category (SCIENCE §2 activity mapping). */
 export type Activity = 'sleep' | 'sedentary' | 'light' | 'moderate' | 'vigorous'
 
@@ -58,16 +63,24 @@ export const EXPOSURE_FACTORS: Readonly<Record<Exclude<Place, 'home'>, Constant<
 /** Multiplier on commute blocks with a well-fitted N95 (SCIENCE §6). */
 export const N95_FACTOR = fact(0.5, 'assumption: real protection depends on fit')
 
-const ve = (sleep: number, sedentary: number, light: number, moderate: number, vigorous: number): Record<Activity, number> =>
-  ({ sleep, sedentary, light, moderate, vigorous })
+const ve = (
+  sleep: number,
+  sedentary: number,
+  light: number,
+  moderate: number,
+  vigorous: number,
+): Record<Activity, number> => ({ sleep, sedentary, light, moderate, vigorous })
 /** Breathing rate VE in m³/h by age group and activity. */
-export const BREATHING_RATE = fact<Readonly<Record<AgeGroup, Record<Activity, number>>>>({
-  '0_4': ve(0.2, 0.2, 0.45, 0.9, 1.7),
-  '5_12': ve(0.27, 0.29, 0.66, 1.3, 2.5),
-  '13_17': ve(0.29, 0.29, 0.84, 1.8, 3.4),
-  '18_59': ve(0.3, 0.25, 0.72, 1.6, 3.0),
-  '60_plus': ve(0.29, 0.29, 0.72, 1.6, 2.8),
-}, 'U.S. EPA Exposure Factors Handbook 2011, ch. 6, Table 6-2 (rounded)')
+export const BREATHING_RATE = fact<Readonly<Record<AgeGroup, Record<Activity, number>>>>(
+  {
+    '0_4': ve(0.2, 0.2, 0.45, 0.9, 1.7),
+    '5_12': ve(0.27, 0.29, 0.66, 1.3, 2.5),
+    '13_17': ve(0.29, 0.29, 0.84, 1.8, 3.4),
+    '18_59': ve(0.3, 0.25, 0.72, 1.6, 3.0),
+    '60_plus': ve(0.29, 0.29, 0.72, 1.6, 2.8),
+  },
+  'U.S. EPA Exposure Factors Handbook 2011, ch. 6, Table 6-2 (rounded)',
+)
 
 /** 24-h mean PM2.5 (µg/m³) equivalent to one cigarette a day. */
 export const CIGARETTE_PM25 = fact(22, 'Berkeley Earth, Air Pollution and Cigarette Equivalence')
@@ -105,17 +118,22 @@ export const WINDOW_OPEN_HOURS: Readonly<Record<WindowHabit, readonly number[]>>
 
 // ── Sensitivity (SCIENCE §5, a product heuristic, not clinical) ──────────────────
 const HEURISTIC = 'product heuristic (SCIENCE §5), not clinical'
-export const SENSITIVITY = fact({
-  base: { '0_4': 1.5, '5_12': 1.4, '13_17': 1.1, '18_59': 1.0, '60_plus': 1.4 } satisfies Record<AgeGroup, number>,
-  conditions: { asthma_copd: 0.5, heart: 0.5, pregnancy: 0.4 } satisfies Record<Condition, number>,
-  cap: 2.5,
-}, HEURISTIC)
+export const SENSITIVITY = fact(
+  {
+    base: { '0_4': 1.5, '5_12': 1.4, '13_17': 1.1, '18_59': 1.0, '60_plus': 1.4 } satisfies Record<AgeGroup, number>,
+    conditions: { asthma_copd: 0.5, heart: 0.5, pregnancy: 0.4 } satisfies Record<Condition, number>,
+    cap: 2.5,
+  },
+  HEURISTIC,
+)
 /** okLimit = max(floor, base / s), hourly PM2.5 in µg/m³. */
 export const OK_LIMIT = fact({ base: 60, floor: 15 }, HEURISTIC)
 
 // ── Forecast scaling (SCIENCE §3) ────────────────────────────────────────────────
-export const FORECAST = fact({ minScale: 0.5, maxScale: 3, fadeHours: 12, windowFrom: 6, windowTo: 22 },
-  'design choice: anchor CAMS to the nearest CPCB station, fading over ~12 h (SCIENCE §3)')
+export const FORECAST = fact(
+  { minScale: 0.5, maxScale: 3, fadeHours: 12, windowFrom: 6, windowTo: 22 },
+  'design choice: anchor CAMS to the nearest CPCB station, fading over ~12 h (SCIENCE §3)',
+)
 
 // ── Commute emissions (SCIENCE §7) ───────────────────────────────────────────────
 const GHG = 'placeholder: VERIFY against India GHG Program 2015 road transport factors and DMRC data'

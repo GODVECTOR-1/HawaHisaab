@@ -34,17 +34,32 @@ export interface PlanInput {
     ageGroup: string
     conditions: string[]
     sensitivity: number
-    routine: { commute: string; commuteStart: string | null; activity: string; activityStart: string | null; daytime: string }
+    routine: {
+      commute: string
+      commuteStart: string | null
+      activity: string
+      activityStart: string | null
+      daytime: string
+    }
     candidateActions: { id: string; area: string; label: string }[]
   }[]
   householdActions: { id: string; area: string; label: string }[]
 }
 
-const Item = z.object({ actionId: z.string(), kind: z.enum(['do', 'avoid']), text: z.string().min(1).max(90), why: z.string().min(1).max(140) })
+const Item = z.object({
+  actionId: z.string(),
+  kind: z.enum(['do', 'avoid']),
+  text: z.string().min(1).max(90),
+  why: z.string().min(1).max(140),
+})
 export const AiPlan = z.object({
   headline: z.string().min(1).max(120),
   members: z.array(
-    z.object({ key: z.string(), summary: z.string().min(1).max(160), slots: z.array(z.object({ slot: Slot, items: z.array(Item).max(3) })).max(3) }),
+    z.object({
+      key: z.string(),
+      summary: z.string().min(1).max(160),
+      slots: z.array(z.object({ slot: Slot, items: z.array(Item).max(3) })).max(3),
+    }),
   ),
   household: z.array(Item.omit({ kind: true })).max(4),
 })
@@ -53,26 +68,47 @@ export type AiPlan = z.output<typeof AiPlan>
 const str = (maxLength: number): Schema => ({ type: Type.STRING, maxLength: String(maxLength) })
 /** responseSchema mirroring AiPlan, with actionId constrained to the union of candidate ids. */
 export function planSchema(input: PlanInput): Schema {
-  const ids = [...new Set([...input.members.flatMap(m => m.candidateActions.map(a => a.id)), ...input.householdActions.map(a => a.id)])]
+  const ids = [
+    ...new Set([
+      ...input.members.flatMap(m => m.candidateActions.map(a => a.id)),
+      ...input.householdActions.map(a => a.id),
+    ]),
+  ]
   const actionId: Schema = ids.length ? { type: Type.STRING, enum: ids } : { type: Type.STRING }
   const item = (withKind: boolean): Schema => ({
     type: Type.OBJECT,
-    properties: { actionId, ...(withKind ? { kind: { type: Type.STRING, enum: ['do', 'avoid'] } } : {}), text: str(90), why: str(140) },
+    properties: {
+      actionId,
+      ...(withKind ? { kind: { type: Type.STRING, enum: ['do', 'avoid'] } } : {}),
+      text: str(90),
+      why: str(140),
+    },
     required: withKind ? ['actionId', 'kind', 'text', 'why'] : ['actionId', 'text', 'why'],
   })
   const slot: Schema = {
     type: Type.OBJECT,
-    properties: { slot: { type: Type.STRING, enum: [...Slot.options] }, items: { type: Type.ARRAY, items: item(true), maxItems: '3' } },
+    properties: {
+      slot: { type: Type.STRING, enum: [...Slot.options] },
+      items: { type: Type.ARRAY, items: item(true), maxItems: '3' },
+    },
     required: ['slot', 'items'],
   }
   const member: Schema = {
     type: Type.OBJECT,
-    properties: { key: { type: Type.STRING, enum: input.members.map(m => m.key) }, summary: str(160), slots: { type: Type.ARRAY, items: slot, maxItems: '3' } },
+    properties: {
+      key: { type: Type.STRING, enum: input.members.map(m => m.key) },
+      summary: str(160),
+      slots: { type: Type.ARRAY, items: slot, maxItems: '3' },
+    },
     required: ['key', 'summary', 'slots'],
   }
   return {
     type: Type.OBJECT,
-    properties: { headline: str(120), members: { type: Type.ARRAY, items: member }, household: { type: Type.ARRAY, items: item(false), maxItems: '4' } },
+    properties: {
+      headline: str(120),
+      members: { type: Type.ARRAY, items: member },
+      household: { type: Type.ARRAY, items: item(false), maxItems: '4' },
+    },
     required: ['headline', 'members', 'household'],
     propertyOrdering: ['headline', 'members', 'household'],
   }
@@ -104,9 +140,13 @@ export function numbersAllowed(text: string): boolean {
  * candidates (or the household set), and the number rule on every text. Any member failing fails the whole plan.
  * Texts come back with ASCII digits.
  */
-export function validatePlan(raw: unknown, input: PlanInput): { ok: true; value: AiPlan } | { ok: false; errors: string[] } {
+export function validatePlan(
+  raw: unknown,
+  input: PlanInput,
+): { ok: true; value: AiPlan } | { ok: false; errors: string[] } {
   const parsed = AiPlan.safeParse(raw)
-  if (!parsed.success) return { ok: false, errors: parsed.error.issues.slice(0, 5).map(i => `${i.path.join('.')}: ${i.message}`) }
+  if (!parsed.success)
+    return { ok: false, errors: parsed.error.issues.slice(0, 5).map(i => `${i.path.join('.')}: ${i.message}`) }
   const plan = parsed.data
   const errors: string[] = []
   const household = new Set(input.householdActions.map(a => a.id))
@@ -122,7 +162,8 @@ export function validatePlan(raw: unknown, input: PlanInput): { ok: true; value:
     const allowed = new Set([...(member?.candidateActions.map(a => a.id) ?? []), ...household])
     text(`${m.key}.summary`, m.summary)
     for (const item of m.slots.flatMap(s => s.items)) {
-      if (!allowed.has(item.actionId)) errors.push(`${m.key}: actionId ${item.actionId} is not in this member's candidateActions`)
+      if (!allowed.has(item.actionId))
+        errors.push(`${m.key}: actionId ${item.actionId} is not in this member's candidateActions`)
       text(`${m.key}.${item.actionId}.text`, item.text)
       text(`${m.key}.${item.actionId}.why`, item.why)
     }
@@ -133,7 +174,10 @@ export function validatePlan(raw: unknown, input: PlanInput): { ok: true; value:
     text(`household.${item.actionId}.text`, item.text)
     text(`household.${item.actionId}.why`, item.why)
   }
-  const all = [plan.headline, ...plan.members.flatMap(m => [m.summary, ...m.slots.flatMap(s => s.items.flatMap(i => [i.text, i.why]))])]
+  const all = [
+    plan.headline,
+    ...plan.members.flatMap(m => [m.summary, ...m.slots.flatMap(s => s.items.flatMap(i => [i.text, i.why]))]),
+  ]
   if (input.lang === 'hi' && !inDevanagari(all.join(' '))) errors.push(LANG_ERROR)
   if (errors.length) return { ok: false, errors }
   const fix = (s: string) => asciiDigits(s)

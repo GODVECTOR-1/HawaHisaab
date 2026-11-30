@@ -22,7 +22,9 @@ const impact = (over: Partial<Impact> = {}): Impact => ({
 
 describe('BreathRing', () => {
   it('shows cigarettes to one decimal, and the WHO multiple in the fallback mode', () => {
-    const { rerender } = renderIn(<BreathRing value={2.34} mode="cigarettes" max={4} label="Riya" interactive={false} />)
+    const { rerender } = renderIn(
+      <BreathRing value={2.34} mode="cigarettes" max={4} label="Riya" interactive={false} />,
+    )
     expect(screen.getByText('2.3')).toBeTruthy()
     expect(screen.getByText('cigarettes today')).toBeTruthy()
     rerender(<BreathRing value={3.5} mode="who" max={4} label="Riya" interactive={false} />)
@@ -75,10 +77,21 @@ describe('HourStrip', () => {
 })
 
 describe('PlanStatusChip', () => {
-  const reasons: FallbackReason[] = ['timeout', 'upstream', 'upstream_busy', 'unavailable', 'invalid_output', 'safety', 'limit', 'cap']
+  const reasons: FallbackReason[] = [
+    'timeout',
+    'upstream',
+    'upstream_busy',
+    'unavailable',
+    'invalid_output',
+    'safety',
+    'limit',
+    'cap',
+  ]
   it.each(reasons)('Retry with AI only for timeout, upstream and invalid_output: %s', reason => {
     const onRetry = vi.fn()
-    renderIn(<PlanStatusChip generatedBy="rules" fallbackReason={reason} aiAvailable pending={false} onRetry={onRetry} />)
+    renderIn(
+      <PlanStatusChip generatedBy="rules" fallbackReason={reason} aiAvailable pending={false} onRetry={onRetry} />,
+    )
     const retry = screen.queryByRole('button', { name: /Retry with AI/ })
     expect(Boolean(retry)).toBe(['timeout', 'upstream', 'invalid_output'].includes(reason))
     if (retry) {
@@ -88,7 +101,15 @@ describe('PlanStatusChip', () => {
   })
 
   it('no Retry when AI is unavailable; disabled while pending; busy copy for the limits', () => {
-    const { rerender } = renderIn(<PlanStatusChip generatedBy="rules" fallbackReason="timeout" aiAvailable={false} pending={false} onRetry={() => {}} />)
+    const { rerender } = renderIn(
+      <PlanStatusChip
+        generatedBy="rules"
+        fallbackReason="timeout"
+        aiAvailable={false}
+        pending={false}
+        onRetry={() => {}}
+      />,
+    )
     expect(screen.queryByRole('button')).toBeNull()
     rerender(<PlanStatusChip generatedBy="rules" fallbackReason="timeout" aiAvailable pending onRetry={() => {}} />)
     expect((screen.getByRole('button') as HTMLButtonElement).disabled).toBe(true)
@@ -104,7 +125,19 @@ describe('WeatherLine', () => {
   })
 
   it('shows temperature, humidity and wind when present', () => {
-    renderIn(<WeatherLine weather={{ temperature: 22, humidity: 63, wind: 2, direction: 'SW', source: 'Open-Meteo', condition: 'clear', isDay: true }} />)
+    renderIn(
+      <WeatherLine
+        weather={{
+          temperature: 22,
+          humidity: 63,
+          wind: 2,
+          direction: 'SW',
+          source: 'Open-Meteo',
+          condition: 'clear',
+          isDay: true,
+        }}
+      />,
+    )
     expect(screen.getByText('22°C')).toBeTruthy()
     expect(screen.getByText('Humidity 63%')).toBeTruthy()
     expect(screen.getByText('Wind 2 km/h SW')).toBeTruthy()

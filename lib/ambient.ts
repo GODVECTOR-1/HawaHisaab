@@ -10,7 +10,8 @@ let settled: Promise<void> | undefined
 /** Resolves once the page has loaded, then SETTLE_MS later when the main thread is idle (shared by every caller). */
 export function afterSettle(): Promise<void> {
   settled ??= new Promise(resolve => {
-    const idle = () => ('requestIdleCallback' in window ? requestIdleCallback(() => resolve(), { timeout: 2000 }) : resolve())
+    const idle = () =>
+      'requestIdleCallback' in window ? requestIdleCallback(() => resolve(), { timeout: 2000 }) : resolve()
     const go = () => setTimeout(idle, SETTLE_MS)
     if (document.readyState === 'complete') go()
     else addEventListener('load', go, { once: true })

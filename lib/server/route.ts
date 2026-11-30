@@ -44,7 +44,10 @@ function problem(err: RouteError, requestId: string): Response {
   const type = `${REPO_URL}/blob/main/docs/API.md#${err.code.toLowerCase()}`
   const headers = new Headers({ 'content-type': 'application/problem+json' })
   if (err.extra.retryAfter !== undefined) headers.set('retry-after', String(err.extra.retryAfter))
-  return new Response(JSON.stringify({ type, title, status, detail: err.detail, code: err.code, fix, ...err.extra, requestId }), { status, headers })
+  return new Response(
+    JSON.stringify({ type, title, status, detail: err.detail, code: err.code, fix, ...err.extra, requestId }),
+    { status, headers },
+  )
 }
 
 // ── input ──
@@ -59,7 +62,10 @@ async function readBody(request: Request): Promise<string> {
     size += chunk.value.byteLength
     if (size > MAX_BODY_BYTES) {
       await reader.cancel()
-      throw new RouteError('PAYLOAD_TOO_LARGE', `The body is over ${MAX_BODY_BYTES} bytes (stopped reading at ${size}).`)
+      throw new RouteError(
+        'PAYLOAD_TOO_LARGE',
+        `The body is over ${MAX_BODY_BYTES} bytes (stopped reading at ${size}).`,
+      )
     }
     text += decoder.decode(chunk.value, { stream: true })
   }
@@ -76,7 +82,9 @@ async function readInput(request: NextRequest, schema: z.ZodType | undefined): P
     try {
       raw = JSON.parse(text)
     } catch {
-      throw new RouteError('BAD_REQUEST', 'The body is not valid JSON.', { issues: [{ path: '', message: 'expected a JSON body' }] })
+      throw new RouteError('BAD_REQUEST', 'The body is not valid JSON.', {
+        issues: [{ path: '', message: 'expected a JSON body' }],
+      })
     }
   }
   const parsed = schema.safeParse(raw)
@@ -97,9 +105,11 @@ async function authenticate(request: NextRequest, pending: Pending): Promise<{ s
       Object.assign(pending.headers, headers)
     },
   })
-  if (!supabase) throw new RouteError('DB_UNAVAILABLE', 'Supabase is not configured on this deployment.', { retryAfter: 5 })
+  if (!supabase)
+    throw new RouteError('DB_UNAVAILABLE', 'Supabase is not configured on this deployment.', { retryAfter: 5 })
   const { data, error } = await supabase.auth.getUser()
-  if (isAuthRetryableFetchError(error)) throw new RouteError('DB_UNAVAILABLE', 'Supabase did not answer.', { retryAfter: 5 })
+  if (isAuthRetryableFetchError(error))
+    throw new RouteError('DB_UNAVAILABLE', 'Supabase did not answer.', { retryAfter: 5 })
   if (!data.user) throw new RouteError('UNAUTHENTICATED', 'No valid session.')
   return { supabase, user: data.user }
 }
@@ -135,7 +145,10 @@ export function withRoute<S extends z.ZodType = z.ZodUndefined>(
   opts: Options<S> & { auth: 'none' },
   handler: (ctx: RouteContext<z.output<S>>) => Promise<Response>,
 ): Route
-export function withRoute(opts: Options<z.ZodType> & { auth: 'required' | 'none' }, handler: (ctx: AuthedContext<never>) => Promise<Response>): Route {
+export function withRoute(
+  opts: Options<z.ZodType> & { auth: 'required' | 'none' },
+  handler: (ctx: AuthedContext<never>) => Promise<Response>,
+): Route {
   return async request => {
     const started = performance.now()
     const requestId = request.headers.get('x-vercel-id') ?? crypto.randomUUID()
@@ -147,7 +160,12 @@ export function withRoute(opts: Options<z.ZodType> & { auth: 'required' | 'none'
     try {
       if (opts.limit) {
         const wait = overLimit(`${route} ${ipKey(ipAddress(request))}`, opts.limit.perHour, Date.now())
-        if (wait) throw new RouteError('RATE_LIMITED', `The limit is ${opts.limit.perHour} requests per hour from one network.`, { retryAfter: wait })
+        if (wait)
+          throw new RouteError(
+            'RATE_LIMITED',
+            `The limit is ${opts.limit.perHour} requests per hour from one network.`,
+            { retryAfter: wait },
+          )
       }
       const input = await readInput(request, opts.input)
       const session = opts.auth === 'required' ? await authenticate(request, pending) : null
@@ -161,11 +179,25 @@ export function withRoute(opts: Options<z.ZodType> & { auth: 'required' | 'none'
           .find(line => line.trimStart().startsWith('at '))
           ?.trim() ?? ''
       if (!(err instanceof RouteError)) error = err instanceof Error ? `${err.name} ${frame(err)}` : 'non-error thrown'
-      res = problem(err instanceof RouteError ? err : new RouteError('INTERNAL', 'Something went wrong on our side.'), requestId)
+      res = problem(
+        err instanceof RouteError ? err : new RouteError('INTERNAL', 'Something went wrong on our side.'),
+        requestId,
+      )
     }
-    for (const { name, value, options } of pending.cookies) res.headers.append('set-cookie', serializeCookieHeader(name, value, options))
+    for (const { name, value, options } of pending.cookies)
+      res.headers.append('set-cookie', serializeCookieHeader(name, value, options))
     for (const [key, value] of Object.entries(pending.headers)) res.headers.set(key, value)
-    console.log(JSON.stringify({ ...log, requestId, route, method: request.method, status: res.status, ms: Math.round(performance.now() - started), error }))
+    console.log(
+      JSON.stringify({
+        ...log,
+        requestId,
+        route,
+        method: request.method,
+        status: res.status,
+        ms: Math.round(performance.now() - started),
+        error,
+      }),
+    )
     return res
   }
 }

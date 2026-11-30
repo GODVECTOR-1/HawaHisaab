@@ -12,7 +12,9 @@ vi.mock('../../lib/server/supabase', () => ({
   createSupabase: vi.fn((cookies: { setAll: (c: unknown[], h: Record<string, string>) => void }) => ({
     auth: {
       getUser: async () => {
-        cookies.setAll([{ name: 'sb-token', value: 'refreshed', options: { path: '/', httpOnly: true } }], { 'cache-control': 'private, no-store' })
+        cookies.setAll([{ name: 'sb-token', value: 'refreshed', options: { path: '/', httpOnly: true } }], {
+          'cache-control': 'private, no-store',
+        })
         return getUser()
       },
     },
@@ -34,9 +36,12 @@ const limited = withRoute({ auth: 'none', limit: { perHour: 3 } }, async () => R
 let n = 0
 const ip = () => `203.0.113.${++n}`
 const post = (body: string | ReadableStream, headers: Record<string, string> = {}) =>
-  new NextRequest('http://localhost/api/test', { method: 'POST', body, headers: { 'x-real-ip': ip(), ...headers }, duplex: 'half' } as NonNullable<
-    ConstructorParameters<typeof NextRequest>[1]
-  >)
+  new NextRequest('http://localhost/api/test', {
+    method: 'POST',
+    body,
+    headers: { 'x-real-ip': ip(), ...headers },
+    duplex: 'half',
+  } as NonNullable<ConstructorParameters<typeof NextRequest>[1]>)
 const valid = JSON.stringify({ householdId: [...owned][0], message: 'hi' })
 
 async function expectProblem(res: Response, status: number, code: ProblemCode) {
@@ -65,7 +70,11 @@ describe('withRoute', () => {
   })
 
   it('400: issues list the paths, never the received values', async () => {
-    const body = await expectProblem(await POST(post(JSON.stringify({ householdId: 'not-a-uuid', message: 'way too long here' }))), 400, 'BAD_REQUEST')
+    const body = await expectProblem(
+      await POST(post(JSON.stringify({ householdId: 'not-a-uuid', message: 'way too long here' }))),
+      400,
+      'BAD_REQUEST',
+    )
     expect(body.issues.map((i: { path: string }) => i.path).sort()).toEqual(['householdId', 'message'])
     expect(JSON.stringify(body)).not.toMatch(/not-a-uuid|way too long/)
     await expectProblem(await POST(post('{broken')), 400, 'BAD_REQUEST')
@@ -81,7 +90,11 @@ describe('withRoute', () => {
   })
 
   it('404 from the handler', async () => {
-    await expectProblem(await POST(post(JSON.stringify({ householdId: '22222222-2222-4222-8222-222222222222', message: 'hi' }))), 404, 'NOT_FOUND')
+    await expectProblem(
+      await POST(post(JSON.stringify({ householdId: '22222222-2222-4222-8222-222222222222', message: 'hi' }))),
+      404,
+      'NOT_FOUND',
+    )
   })
 
   it('413 over 32768 bytes measured on the bytes read, whatever Content-Length says', async () => {
@@ -103,7 +116,8 @@ describe('withRoute', () => {
   })
 
   it('429 after the per-IP limit with retryAfter and Retry-After; another IP is unaffected', async () => {
-    const get = (addr: string) => limited(new NextRequest('http://localhost/api/limited', { headers: { 'x-real-ip': addr } }))
+    const get = (addr: string) =>
+      limited(new NextRequest('http://localhost/api/limited', { headers: { 'x-real-ip': addr } }))
     for (let i = 0; i < 3; i++) expect((await get('198.51.100.7')).status).toBe(200)
     const res = await get('198.51.100.7')
     const body = await expectProblem(res, 429, 'RATE_LIMITED')
@@ -123,7 +137,13 @@ describe('withRoute', () => {
     expect(JSON.stringify(body)).not.toContain('secret')
     expect(log).toHaveBeenCalledTimes(1)
     const line = JSON.parse(String(log.mock.calls[0]?.[0]))
-    expect(line).toMatchObject({ requestId: 'bom1::abc', route: '/api/boom', method: 'GET', status: 500, ms: expect.any(Number) })
+    expect(line).toMatchObject({
+      requestId: 'bom1::abc',
+      route: '/api/boom',
+      method: 'GET',
+      status: 500,
+      ms: expect.any(Number),
+    })
     expect(line.error).toMatch(/^Error /)
     expect(String(log.mock.calls[0]?.[0])).not.toContain('secret')
   })

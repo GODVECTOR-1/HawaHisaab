@@ -34,7 +34,15 @@ export interface StationIndex {
   stations: Station[]
 }
 
-const POLLUTANT: Record<string, Pollutant> = { 'PM2.5': 'pm25', PM10: 'pm10', NO2: 'no2', OZONE: 'o3', CO: 'co', SO2: 'so2', NH3: 'nh3' }
+const POLLUTANT: Record<string, Pollutant> = {
+  'PM2.5': 'pm25',
+  PM10: 'pm10',
+  NO2: 'no2',
+  OZONE: 'o3',
+  CO: 'co',
+  SO2: 'so2',
+  NH3: 'nh3',
+}
 const Page = z.object({
   total: z.coerce.number(),
   records: z.array(
@@ -64,7 +72,10 @@ export async function buildStationIndex(): Promise<StationIndex> {
   if (!key) throw new Error('CPCB not configured')
   const records: z.output<typeof Page>['records'] = []
   for (let page = 0; page < MAX_PAGES; page++) {
-    const res = await outbound(pageUrl(key, page * PAGE), { cache: 'no-store', signal: AbortSignal.timeout(10_000) }).catch(() => null)
+    const res = await outbound(pageUrl(key, page * PAGE), {
+      cache: 'no-store',
+      signal: AbortSignal.timeout(10_000),
+    }).catch(() => null)
     if (!res?.ok) throw new Error(`CPCB page ${page} failed (${res?.status ?? 'network'})`)
     const body = Page.safeParse(await res.json().catch(() => null))
     if (!body.success) throw new Error(`CPCB page ${page} has an unexpected body`)
@@ -121,7 +132,9 @@ export async function readIndex(): Promise<IndexRead> {
 /** Great-circle distance in km (haversine, R = 6371 km). */
 function haversineKm(lat1: number, lon1: number, lat2: number, lon2: number): number {
   const rad = Math.PI / 180
-  const a = Math.sin(((lat2 - lat1) * rad) / 2) ** 2 + Math.cos(lat1 * rad) * Math.cos(lat2 * rad) * Math.sin(((lon2 - lon1) * rad) / 2) ** 2
+  const a =
+    Math.sin(((lat2 - lat1) * rad) / 2) ** 2 +
+    Math.cos(lat1 * rad) * Math.cos(lat2 * rad) * Math.sin(((lon2 - lon1) * rad) / 2) ** 2
   return 2 * 6371 * Math.asin(Math.sqrt(a))
 }
 
@@ -133,7 +146,8 @@ export function nearest(index: StationIndex, lat: number, lon: number): { statio
   let best: { station: Station; km: number } | null = null
   for (const station of index.stations) {
     const km = haversineKm(lat, lon, station.lat, station.lon)
-    if (km <= MAX_KM && (!best || km < best.km) && aqiFromSubIndices(station.sub, null).aqi !== null) best = { station, km }
+    if (km <= MAX_KM && (!best || km < best.km) && aqiFromSubIndices(station.sub, null).aqi !== null)
+      best = { station, km }
   }
   return best
 }

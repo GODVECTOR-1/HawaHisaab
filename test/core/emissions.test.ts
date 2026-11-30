@@ -30,6 +30,9 @@ describe('co2Mode', () => {
     expect(modeSwitchCo2({ ...riya, commuteMode: 'walk' }, 'cycle').co2Mode).toBe('none')
   })
   it('carpooling lowers a car commute', () => {
-    expect(carpoolCo2({ ...riya, commuteMode: 'car_ac' })).toMatchObject({ co2Mode: 'qualitative', co2Direction: 'lower' })
+    expect(carpoolCo2({ ...riya, commuteMode: 'car_ac' })).toMatchObject({
+      co2Mode: 'qualitative',
+      co2Direction: 'lower',
+    })
   })
 })

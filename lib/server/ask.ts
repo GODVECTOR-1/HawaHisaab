@@ -71,7 +71,10 @@ export async function runAsk(input: AskInput): Promise<{ body: AskResponse; stat
       tools: [{ functionDeclarations: TOOLS }],
       ...(last ? { toolConfig: { functionCallingConfig: { mode: FunctionCallingConfigMode.NONE } } } : {}),
     }
-    const result = await callModel({ contents: [...contents], config }, Math.min(ROUND_MS, started + LOOP_MS - Date.now()))
+    const result = await callModel(
+      { contents: [...contents], config },
+      Math.min(ROUND_MS, started + LOOP_MS - Date.now()),
+    )
     if ('reason' in result) return fail(result.reason, result.status)
     const requested = last ? [] : (result.res.functionCalls ?? [])
     if (!requested.length) {
@@ -79,9 +82,13 @@ export async function runAsk(input: AskInput): Promise<{ body: AskResponse; stat
       const tag = /^\W*(OFF_TOPIC|DIAGNOSIS)\W*$/.exec(text)?.[1]
       if (tag) {
         const refusal = tag === 'OFF_TOPIC' ? 'off_topic' : 'diagnosis'
-        return { body: { answer: REFUSAL[refusal][input.lang], fallbackReason: null, refusal, toolsUsed: used, sources: [] } }
+        return {
+          body: { answer: REFUSAL[refusal][input.lang], fallbackReason: null, refusal, toolsUsed: used, sources: [] },
+        }
       }
-      return text ? { body: { answer: text, fallbackReason: null, refusal: null, toolsUsed: used, sources } } : fail('invalid_output')
+      return text
+        ? { body: { answer: text, fallbackReason: null, refusal: null, toolsUsed: used, sources } }
+        : fail('invalid_output')
     }
     const turn = result.res.candidates?.[0]?.content
     if (turn) contents.push(turn) // keeps the model's thought signatures for the next round
