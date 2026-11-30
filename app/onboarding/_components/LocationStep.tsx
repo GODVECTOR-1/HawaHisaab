@@ -1,5 +1,5 @@
 'use client'
-import type { RefObject } from 'react'
+import { useState, type KeyboardEvent, type RefObject } from 'react'
 import { LoaderCircle } from 'lucide-react'
 import type { Place } from '@/lib/core/schemas'
 import { useLanguage } from '@/lib/i18n'
@@ -24,6 +24,23 @@ export function LocationStep({
 }) {
   const { t } = useLanguage()
   const loading = state.busy || sampleState === 'location-loading'
+  // Combobox keys (WAI-ARIA APG): arrows move the highlight, Enter picks it, Escape clears the search.
+  const [active, setActive] = useState(-1)
+  const open = state.query.length > 1
+  const options = open && !state.searching ? state.search : []
+  const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if ((event.key === 'ArrowDown' || event.key === 'ArrowUp') && options.length) {
+      event.preventDefault()
+      const step = event.key === 'ArrowDown' ? 1 : -1
+      setActive(i => (i + step + options.length) % options.length)
+    } else if (event.key === 'Enter' && options[active]) {
+      event.preventDefault()
+      selectPlace(options[active])
+    } else if (event.key === 'Escape' && open) {
+      setActive(-1)
+      updateQuery('')
+    }
+  }
   return (
     <section className="onboarding-slide relative z-10 mt-6 space-y-5">
       <div>
@@ -51,18 +68,23 @@ export function LocationStep({
             ref={searchRef}
             role="combobox"
             aria-label={t('onboarding.searchCity')}
-            aria-expanded={state.query.length > 1}
+            aria-expanded={open}
+            aria-activedescendant={options[active] ? `place-${active}` : undefined}
             aria-controls="places-list"
             aria-autocomplete="list"
             className={fieldClass}
             value={state.query}
             maxLength={64}
-            onChange={event => updateQuery(event.target.value)}
+            onChange={event => {
+              setActive(-1)
+              updateQuery(event.target.value)
+            }}
+            onKeyDown={onKeyDown}
             placeholder={t('onboarding.searchPlaceholder')}
             autoComplete="address-level2"
           />
         </label>
-        {state.query.length > 1 && (
+        {open && (
           <ul
             id="places-list"
             role="listbox"
@@ -74,14 +96,16 @@ export function LocationStep({
                 {t('onboarding.searching')}
               </li>
             ) : state.search.length ? (
-              state.search.map(place => (
+              state.search.map((place, i) => (
                 <li key={placeLabel(place)}>
                   <button
                     type="button"
+                    id={`place-${i}`}
                     role="option"
-                    aria-selected="false"
+                    aria-selected={i === active}
+                    tabIndex={-1}
                     onClick={() => selectPlace(place)}
-                    className="min-h-11 w-full rounded-lg px-3 text-left text-sm hover:bg-clean/10"
+                    className={`min-h-11 w-full rounded-lg px-3 text-left text-sm hover:bg-clean/10 ${i === active ? 'bg-clean/15' : ''}`}
                   >
                     <span className="font-bold">{place.name}</span>
                     {place.admin1 && <span className="text-ink/65 dark:text-white/55">, {place.admin1}</span>}

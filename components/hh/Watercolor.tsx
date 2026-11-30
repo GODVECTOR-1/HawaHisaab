@@ -10,7 +10,7 @@
 import { useEffect, useRef } from 'react'
 import { afterSettle, softwareGl } from '@/lib/ambient'
 
-export type WatercolorParams = {
+type WatercolorParams = {
   wetness: number
   pigment: number
   scale: number
@@ -26,7 +26,7 @@ export type WatercolorParams = {
   layers: number
   technique: 'wash' | 'pools' | 'veil'
 }
-export type WatercolorRecipe = {
+type WatercolorRecipe = {
   stops: string[]
   divs?: number[]
   speed: number

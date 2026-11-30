@@ -1,7 +1,7 @@
 import { FORECAST } from './constants'
 import { hourClock } from './time'
 
-export interface CleanWindow {
+interface CleanWindow {
   start: string
   end: string
   meanPm25: number

@@ -52,6 +52,21 @@ describe('onboarding reducer', () => {
     })
   })
 
+  it('the simple setters each change one field', () => {
+    let s = reducer(start(), { type: 'query', query: 'Pu' })
+    s = reducer(s, { type: 'busy', busy: true })
+    s = reducer(s, { type: 'error', error: 'Save failed' })
+    s = reducer(s, { type: 'locationMessage', message: 'Location is off' })
+    s = reducer(s, { type: 'expanded', index: 2 })
+    expect(s).toMatchObject({
+      query: 'Pu',
+      busy: true,
+      error: 'Save failed',
+      locationMessage: 'Location is off',
+      expanded: 2,
+    })
+  })
+
   it('placeLabel adds the state when there is one', () => {
     expect(placeLabel({ name: 'Pune', admin1: 'Maharashtra' } as never)).toBe('Pune, Maharashtra')
     expect(placeLabel({ name: 'Delhi' } as never)).toBe('Delhi')

@@ -5,7 +5,7 @@ import type { AgeGroup, CommuteMode, Condition, WindowHabit } from './schemas'
  * standards and definitions; everything SCIENCE.md marks VERIFY or "assumption" stays false until task C-2
  * checks it against the cited source.
  */
-export interface Constant<T> {
+interface Constant<T> {
   readonly value: T
   readonly source: string
   readonly verified: boolean

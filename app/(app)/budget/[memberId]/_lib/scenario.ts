@@ -15,7 +15,7 @@ export type Choices = {
   purifiers: Record<string, boolean>
   windowsClosed: boolean
 }
-export type Kind = 'sleep' | 'home' | 'commute' | 'work' | 'outdoor'
+type Kind = 'sleep' | 'home' | 'commute' | 'work' | 'outdoor'
 export { NIGHT, commuting as commutes, outing as goesOut } from '@/lib/core/actions'
 /** Hour of day (fractional) as HH:mm. */
 export const clock = (hour: number) => fromMinutes(hour * 60)
@@ -58,8 +58,8 @@ export function scenarioOf(member: Member, c: Choices, rooms: Room[], context: A
 }
 
 /** The switches no member column holds (N95, purifiers at night, windows shut at the peak): this browser remembers them. */
-export type Habits = Pick<Choices, 'n95' | 'purifiers' | 'windowsClosed'>
-export const habitsKey = (id: string) => `${HABITS_PREFIX}${id}`
+type Habits = Pick<Choices, 'n95' | 'purifiers' | 'windowsClosed'>
+const habitsKey = (id: string) => `${HABITS_PREFIX}${id}`
 export function savedHabits(id: string): Partial<Habits> {
   try {
     return JSON.parse(localStorage.getItem(habitsKey(id)) ?? '{}') as Partial<Habits>

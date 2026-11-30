@@ -64,8 +64,8 @@ export const HouseholdRow = z.object({
   rooms: z.array(RoomRow),
 })
 export type HouseholdRow = z.output<typeof HouseholdRow>
-export type MemberRow = z.output<typeof MemberRow>
-export type RoomRow = z.output<typeof RoomRow>
+type MemberRow = z.output<typeof MemberRow>
+type RoomRow = z.output<typeof RoomRow>
 
 export const bySort = <T extends { sort: number }>(rows: T[]) => [...rows].sort((a, b) => a.sort - b.sort)
 

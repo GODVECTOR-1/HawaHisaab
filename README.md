@@ -7,7 +7,7 @@
 <!-- Replace with an actual screenshot: two family members side-by-side getting different advice -->
 > **Screenshot:** Aarav (7, plays outdoors) is told to shift playtime to 2–4 pm; Dadi (68, asthma) is told to skip the morning walk entirely. Same air, same family, different advice.
 
-Built for **PromptWars Virtual — Challenge 6: Urban Air Quality Assistant** ([Google for Developers × Hack2skill](CHALLENGE_6_BRIEF.md)).
+Built for **PromptWars Virtual — Challenge 6: Urban Air Quality Assistant** ([Google for Developers × Hack2skill](docs/CHALLENGE_6_BRIEF.md)).
 
 ---
 
@@ -19,7 +19,7 @@ HawaHisaab helps **families with children, elderly members, commuters and studen
 
 ### Challenge requirements → Features
 
-| Requirement (from [the brief](CHALLENGE_6_BRIEF.md)) | HawaHisaab feature | Where |
+| Requirement (from [the brief](docs/CHALLENGE_6_BRIEF.md)) | HawaHisaab feature | Where |
 | --- | --- | --- |
 | Low-emission daily routines: commute alternatives, combining trips, activities around the AQI | Family plan: per-member morning / afternoon / evening moves (metro or AC bus, leave earlier or later, move outdoor time to the clean window, N95, carpool, combine trips) | [lib/core/actions.ts](lib/core/actions.ts), [app/api/plan/route.ts](app/api/plan/route.ts), [app/(app)/family/page.tsx](app/(app)/family/page.tsx) |
 | Indoor air quality: what to do, not just a number | Room Coach: indoor PM2.5 per room, minutes to safe with the windows shut, ventilate now or not and why, the best hour to air it, room tips; an indoor card on Today | [lib/core/indoor.ts](lib/core/indoor.ts), [app/api/room-coach/route.ts](app/api/room-coach/route.ts), [app/(app)/home/page.tsx](app/(app)/home/page.tsx) |
@@ -48,7 +48,7 @@ HawaHisaab helps **families with children, elderly members, commuters and studen
 - **Row-Level Security** on every Supabase table with `force row level security` — [`supabase/migrations/0001_init.sql`](supabase/migrations/0001_init.sql)
 - **No service-role key anywhere** — the server reads data through the user's cookie session, so RLS applies server-side too
 - `npm run check:rls` signs in two anonymous users and proves cross-user access is blocked — [`scripts/rls-check.ts`](scripts/rls-check.ts)
-- Per-IP rate limits, 32 KB body cap, RFC 9457 errors (never stack traces), CSP headers — [`lib/server/route.ts`](lib/server/route.ts), [`next.config.ts`](next.config.ts)
+- Per-IP rate limits, 32 KB body cap, RFC 9457 errors (never stack traces), CSP, HSTS, Permissions-Policy, COOP and X-Frame-Options headers — [`lib/server/route.ts`](lib/server/route.ts), [`next.config.ts`](next.config.ts)
 - `npm audit --omit=dev --audit-level=high` clean; CI greps for leaked API keys
 - Full write-up: [**SECURITY.md**](SECURITY.md)
 
@@ -61,12 +61,12 @@ HawaHisaab helps **families with children, elderly members, commuters and studen
 
 ### Testing
 
-- **260 unit/component tests** across 23 test files — `npm test` ([`vitest.config.mts`](vitest.config.mts))
-- Component tests with Testing Library: BreathRing, ImpactChip, HourStrip, PlanStatusChip, What-If, Delete-data flow, Share fallback — [`test/components/`](test/components/)
+- **296 unit/component tests** across 29 test files — `npm test`; coverage gate (`npx vitest run --coverage`): 100% lines on `lib/core`, 95%+ on all of `lib/` and the app helpers ([`vitest.config.mts`](vitest.config.mts))
+- Component tests with Testing Library: BreathRing, ImpactChip, HourStrip, PlanStatusChip, What-If, Delete-data flow, Share fallback, city-search keyboard (combobox) — [`test/components/`](test/components/)
 - Server route tests for every API endpoint — [`test/server/`](test/server/)
 - Core maths: AQI, dose, emissions, indoor model, forecast, actions — [`test/core/`](test/core/)
-- **Playwright E2E** at 320 px and 768 px: Welcome → onboarding → Today → Family → Budget → Home → Ask → Settings → Delete — [`e2e/walk.spec.ts`](e2e/walk.spec.ts)
-- **axe-core** accessibility audit on every page (0 serious/critical violations) — `@axe-core/playwright`
+- **Playwright E2E** at 320 px, 768 px, dark mode and reduced motion: Welcome → onboarding → Today → Family → Budget → Home → Ask → Settings → Delete — [`e2e/walk.spec.ts`](e2e/walk.spec.ts)
+- **axe-core** audit on every page, WCAG 2.2 AA + best-practice rules (0 moderate/serious/critical violations) — `@axe-core/playwright`
 
 ### Accessibility
 

@@ -7,7 +7,7 @@ import type { AiPlan } from './plan-ai'
 // Rules fallback, "Quick plan (no AI)" (AI.md §4): per member the top 3 actions by |Δcig| × sensitivity, slotted by
 // the action's clock time, with en/hi templates that name the member.
 
-export interface RulesMember {
+interface RulesMember {
   key: string
   nickname: string
   candidates: CandidateAction[]

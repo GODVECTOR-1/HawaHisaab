@@ -36,7 +36,7 @@ interface Loaded<T> {
   value?: T
   error?: unknown
 }
-export interface AppData {
+interface AppData {
   /** null until loaded; a missing session or household redirects to Welcome. */
   household: Household | null
   householdError: unknown
@@ -54,7 +54,7 @@ export interface AppData {
 const AIR_REFRESH_MS = 15 * 60_000
 /** The last air response on this device (place + air only, no household data): Today paints it at once while it
  * refreshes (stale-while-revalidate), with its own "Updated" time. Delete my data removes it. */
-export const AIR_CACHE = 'hh-last-air'
+const AIR_CACHE = 'hh-last-air'
 const AIR_CACHE_MAX_MS = 6 * 3_600_000
 const noSubscribe = () => () => {}
 function cachedAir(raw: string | null): AirResponse | null {

@@ -1,7 +1,7 @@
 import { AQI_EDGES, MIN_POLLUTANTS, NAQI_BREAKPOINTS, POLLUTANTS, SEVERE_CLAMP, type Pollutant } from './constants'
 import { Band } from './schemas'
 
-export type Pollutants = Partial<Record<Pollutant, number | null>>
+type Pollutants = Partial<Record<Pollutant, number | null>>
 export interface AqiResult {
   /** null when the CPCB validity rule fails (then `band` is the PM2.5 band, if PM2.5 is known). */
   aqi: number | null

@@ -88,10 +88,9 @@ export interface GeminiTask<T> {
   validate(raw: unknown): { ok: true; value: T } | { ok: false; errors: string[] }
 }
 /** `status`: Gemini's HTTP status when it answered with an error (logged, so 'upstream' can be told apart: 503 overload vs 400 bad request). */
-export type GeminiOutcome<T> =
-  { ok: true; value: T; model: string } | { ok: false; reason: FallbackReason; status?: number }
-export type Failure = { reason: FallbackReason; status?: number }
-export type ModelRequest = Pick<GenerateContentParameters, 'contents'> & {
+type GeminiOutcome<T> = { ok: true; value: T; model: string } | { ok: false; reason: FallbackReason; status?: number }
+type Failure = { reason: FallbackReason; status?: number }
+type ModelRequest = Pick<GenerateContentParameters, 'contents'> & {
   config: Omit<GenerateContentConfig, 'abortSignal' | 'thinkingConfig'>
 }
 

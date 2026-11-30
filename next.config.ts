@@ -29,6 +29,10 @@ const nextConfig: NextConfig = {
               { key: 'Content-Security-Policy', value: csp },
               { key: 'X-Content-Type-Options', value: 'nosniff' },
               { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+              { key: 'X-Frame-Options', value: 'DENY' },
+              { key: 'Cross-Origin-Opener-Policy', value: 'same-origin' },
+              // Only onboarding asks for location; nothing uses the camera, microphone or payments.
+              { key: 'Permissions-Policy', value: 'geolocation=(self), camera=(), microphone=(), payment=(), usb=()' },
             ],
           },
         ]

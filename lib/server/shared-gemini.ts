@@ -15,7 +15,7 @@ export class Fallback extends Error {
     super(reason)
   }
 }
-export interface Generated<T> {
+interface Generated<T> {
   value: T
   model: string
   generatedAt: string

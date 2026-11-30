@@ -28,7 +28,7 @@ export interface Station {
   /** Sub-index per pollutant (0–500). */
   sub: Partial<Record<Pollutant, number>>
 }
-export interface StationIndex {
+interface StationIndex {
   /** The newest last_update in the feed. */
   observedAt: string
   stations: Station[]
@@ -105,7 +105,7 @@ export async function buildStationIndex(): Promise<StationIndex> {
 
 const cachedIndex = unstable_cache(buildStationIndex, ['cpcb-index', SCHEMA_V], { revalidate: 900 })
 
-export type IndexRead = { index: StationIndex } | { reason: 'not_configured' | 'timeout' | 'error' }
+type IndexRead = { index: StationIndex } | { reason: 'not_configured' | 'timeout' | 'error' }
 
 /**
  * The cached index without waiting more than 3 s. A slower (cold) build is never aborted: after() keeps it running

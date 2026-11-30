@@ -76,7 +76,7 @@ const smoother = (t: number) => {
   return x * x * x * (x * (x * 6 - 15) + 10)
 }
 
-export type SoftAuroraProps = {
+type SoftAuroraProps = {
   speed?: number
   scale?: number
   brightness?: number

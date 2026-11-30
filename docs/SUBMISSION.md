@@ -1,6 +1,6 @@
 # SUBMISSION: checklist, demo script, LinkedIn template
 
-Requirements from the explainer session (see [../CHALLENGE_6_BRIEF.md](../CHALLENGE_6_BRIEF.md)):
+Requirements from the explainer session (see [CHALLENGE_6_BRIEF.md](CHALLENGE_6_BRIEF.md)):
 1. Deployed app link · 2. GitHub repo link · 3. LinkedIn post (mandatory) · 4. Demo video (screen recording).
 **3 attempts; only the LAST counts, not the best.** Attempt 1 is insurance (S-0); attempts 2–3 only when this checklist passes and the change should raise the score (PLAN.md A3).
 

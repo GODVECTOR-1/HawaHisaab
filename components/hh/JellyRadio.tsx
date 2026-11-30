@@ -46,7 +46,7 @@ const Chip = forwardRef<
   )
 })
 
-export type JellyRadioProps = {
+type JellyRadioProps = {
   items?: (string | Item)[]
   value?: string
   defaultValue?: string

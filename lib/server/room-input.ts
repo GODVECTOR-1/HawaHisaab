@@ -12,14 +12,14 @@ import type { AiRooms, RoomCoachInput } from './room-ai'
 // Household rooms → lib/core room states and candidate tips, the id-free Gemini input (keys r1… in sort order), the
 // en/hi rules fallback and the response (docs/API.md POST /api/room-coach, SCIENCE §4, §6).
 
-export interface CoachRoom {
+interface CoachRoom {
   key: string
   id: string
   room: ActionRoom
   state: RoomState
   candidates: CandidateAction[]
 }
-export interface RoomContext {
+interface RoomContext {
   input: RoomCoachInput
   hash: string
   rooms: CoachRoom[]

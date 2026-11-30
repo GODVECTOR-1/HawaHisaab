@@ -16,6 +16,9 @@ describe('next.config headers', () => {
     expect(headers['Content-Security-Policy']).toContain("object-src 'none'")
     expect(headers['X-Content-Type-Options']).toBe('nosniff')
     expect(headers['Referrer-Policy']).toBe('strict-origin-when-cross-origin')
+    expect(headers['X-Frame-Options']).toBe('DENY')
+    expect(headers['Cross-Origin-Opener-Policy']).toBe('same-origin')
+    expect(headers['Permissions-Policy']).toBe('geolocation=(self), camera=(), microphone=(), payment=(), usb=()')
   })
 
   it('development: no headers, so HMR keeps working', async () => {

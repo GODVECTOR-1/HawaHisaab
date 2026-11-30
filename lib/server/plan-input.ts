@@ -18,7 +18,7 @@ import type { PlanInput } from './plan-ai'
 // Household rows → the id-free Gemini input (positional keys m1…, r1… in sort order), plus everything lib/core
 // computes for the response: candidates with impacts, household tips and budgets (AI.md §1, SCIENCE §2, §6).
 
-export interface PlanMember {
+interface PlanMember {
   key: string
   id: string
   member: MemberDraft

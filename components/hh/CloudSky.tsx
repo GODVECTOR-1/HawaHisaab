@@ -74,7 +74,7 @@ function clampN(v: number, lo: number, hi: number): number {
   return v < lo ? lo : v > hi ? hi : v
 }
 
-export type Clouds = { softness?: number; shadow?: number; cirrus?: number }
+type Clouds = { softness?: number; shadow?: number; cirrus?: number }
 export type Sun = { x?: number; y?: number; glow?: string }
 type Pointer = { parallax?: number; wind?: number; damping?: number }
 
@@ -82,7 +82,7 @@ const CLOUD_DEFAULTS: Required<Clouds> = { softness: 100, shadow: 100, cirrus: 4
 const SUN_DEFAULTS: Required<Sun> = { x: 78, y: 92, glow: 'rgba(232, 243, 255, 0.9)' }
 const POINTER_DEFAULTS: Required<Pointer> = { parallax: 100, wind: 100, damping: 20 }
 
-export interface CloudSkyProps {
+interface CloudSkyProps {
   style?: React.CSSProperties
   width?: number
   height?: number

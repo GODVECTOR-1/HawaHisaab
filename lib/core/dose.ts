@@ -24,13 +24,13 @@ export interface Block {
   /** Extra multiplier on the block's concentration, e.g. an N95 on the commute. */
   filter?: number
 }
-export interface DayOptions {
+interface DayOptions {
   bedroomId?: string
   homeRoomId?: string
   maskCommute?: boolean
 }
 /** Indoor PM2.5 per hour (24 values) for each room id, from indoor.ts roomHourly. */
-export type RoomSeries = Readonly<Record<string, readonly number[]>>
+type RoomSeries = Readonly<Record<string, readonly number[]>>
 export interface Totals {
   twa: number
   cigarettes: number

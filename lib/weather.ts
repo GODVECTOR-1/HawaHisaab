@@ -17,7 +17,7 @@ export function conditionOf(code: number): Condition {
 }
 
 export type Precip = { kind: 'rain' | 'snow' | 'storm'; intensity: number } | null
-export type SkyLook = {
+type SkyLook = {
   zenith: string
   horizon: string
   cloud: string
