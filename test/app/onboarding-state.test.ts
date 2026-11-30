@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { blankMember, blankRoom, placeLabel, reducer, type State } from '../../app/onboarding/_lib/state'
+import {
+  blankMember,
+  blankRoom,
+  initialState,
+  initialStep,
+  placeLabel,
+  reducer,
+  type State,
+} from '../../app/onboarding/_lib/state'
 import { exampleFamily } from '../../lib/example-family'
 
 const start = (): State => ({
@@ -65,6 +73,21 @@ describe('onboarding reducer', () => {
       locationMessage: 'Location is off',
       expanded: 2,
     })
+  })
+
+  it('initialStep: the edited step, else ?step=1–3 clamped (junk is the first step), else the first', () => {
+    expect(initialStep('home', '1')).toBe(2)
+    expect(initialStep(null, '2')).toBe(1)
+    expect(initialStep(null, '9')).toBe(2)
+    expect(initialStep(null, 'abc')).toBe(0)
+    expect(initialStep(null, null)).toBe(0)
+  })
+
+  it('initialState: one blank member, one named bedroom; the search-empty sample pre-fills the query', () => {
+    const s = initialState({ step: 1, lang: 'hi', bedroomName: 'Bedroom', sample: 'search-empty' })
+    expect(s).toMatchObject({ step: 1, query: 'zz', expanded: 0, draft: { lang: 'hi', rooms: [{ name: 'Bedroom' }] } })
+    expect(s.draft.members).toHaveLength(1)
+    expect(initialState({ step: 0, lang: 'en', bedroomName: '', sample: null }).query).toBe('')
   })
 
   it('placeLabel adds the state when there is one', () => {

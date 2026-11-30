@@ -1,9 +1,9 @@
 import { ipAddress } from '@vercel/functions'
 import { AskRequest } from '@/lib/core/schemas'
-import { HOUSEHOLD_SELECT, HouseholdRow } from '@/lib/household-row'
 import { getAir, type Air } from '@/lib/server/air'
 import { runAsk } from '@/lib/server/ask'
-import { RouteError, withRoute } from '@/lib/server/route'
+import { loadHousehold } from '@/lib/server/household'
+import { withRoute } from '@/lib/server/route'
 
 export const maxDuration = 30
 
@@ -11,14 +11,7 @@ export const maxDuration = 30
 export const POST = withRoute(
   { auth: 'required', limit: { perHour: 60 }, input: AskRequest },
   async ({ input, supabase, request, log }) => {
-    const { data, error } = await supabase
-      .from('households')
-      .select(HOUSEHOLD_SELECT)
-      .eq('id', input.householdId)
-      .maybeSingle()
-    if (error) throw new RouteError('DB_UNAVAILABLE', 'Could not load the household.', { retryAfter: 5 })
-    if (!data) throw new RouteError('NOT_FOUND', 'Household not found.') // also another sign-in's household (RLS)
-    const row = HouseholdRow.parse(data)
+    const row = await loadHousehold(supabase, input.householdId)
     const now = new Date()
     let air: Promise<Air> | undefined
     const { body, status } = await runAsk({

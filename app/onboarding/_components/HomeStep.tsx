@@ -27,80 +27,16 @@ export function HomeStep({ state, dispatch }: { state: State; dispatch: Dispatch
       >
         {t('onboarding.defaultHome')}
       </button>
-      {rooms.map((room, index) => {
-        const set = (patch: Partial<RoomDraft>) =>
-          dispatch({ type: 'rooms', rooms: rooms.map((r, i) => (i === index ? { ...r, ...patch } : r)) })
-        const presetSize = PRESET_SIZES.includes(room.areaM2)
-        return (
-          <article key={index} className="grid gap-4 glass-soft rounded-2xl p-4 sm:grid-cols-2">
-            <label>
-              {label(t('onboarding.roomName'), t('onboarding.roomNameHelp'))}
-              <input className={fieldClass} value={room.name} onChange={e => set({ name: e.target.value })} />
-            </label>
-            <label>
-              {label(t('onboarding.roomType'), t('onboarding.roomTypeHelp'))}
-              {select(
-                room.kind,
-                v => set({ kind: v as RoomDraft['kind'] }),
-                ['bedroom', 'living', 'kitchen', 'study', 'other'].map(
-                  v => [v, t(`onboarding.roomTypes.${v}`)] as [string, string],
-                ),
-              )}
-            </label>
-            <label>
-              {label(t('onboarding.roomSize'), t('onboarding.roomSizeHelp'))}
-              <select
-                className={fieldClass}
-                value={presetSize ? String(room.areaM2) : 'custom'}
-                onChange={e => set({ areaM2: e.target.value === 'custom' ? 15 : Number(e.target.value) })}
-              >
-                <option value="10">{t('onboarding.roomSizes.small')}</option>
-                <option value="14">{t('onboarding.roomSizes.medium')}</option>
-                <option value="20">{t('onboarding.roomSizes.large')}</option>
-                <option value="custom">{t('onboarding.roomSizes.custom')}</option>
-              </select>
-              {!presetSize && (
-                <input
-                  type="number"
-                  min="3"
-                  max="200"
-                  inputMode="decimal"
-                  aria-label={t('onboarding.roomSize')}
-                  className={fieldClass}
-                  value={room.areaM2}
-                  onChange={e => set({ areaM2: Number(e.target.value) })}
-                />
-              )}
-            </label>
-            <label>
-              {label(t('onboarding.purifier'), t('onboarding.purifierHelp'))}
-              {select(String(room.purifierCadr ?? 0), v => set({ purifierCadr: Number(v) || null }), [
-                ['0', t('onboarding.purifierSizes.none')],
-                ['100', t('onboarding.purifierSizes.small')],
-                ['180', t('onboarding.purifierSizes.medium')],
-                ['300', t('onboarding.purifierSizes.large')],
-              ])}
-            </label>
-            <label className="sm:col-span-2">
-              {label(t('onboarding.windowHabit'), t('onboarding.windowHelp'))}
-              {select(room.windowHabit, v => set({ windowHabit: v as RoomDraft['windowHabit'] }), [
-                ['mostly_closed', t('onboarding.windows.closed')],
-                ['open_morning', t('onboarding.windows.morning')],
-                ['open_often', t('onboarding.windows.often')],
-              ])}
-            </label>
-            {rooms.length > 1 && (
-              <button
-                type="button"
-                onClick={() => dispatch({ type: 'rooms', rooms: rooms.filter((_, i) => i !== index) })}
-                className="text-left text-sm font-bold text-rose-700"
-              >
-                {t('onboarding.removeRoom')}
-              </button>
-            )}
-          </article>
-        )
-      })}
+      {rooms.map((room, index) => (
+        <RoomFields
+          key={index}
+          room={room}
+          set={patch => dispatch({ type: 'rooms', rooms: rooms.map((r, i) => (i === index ? { ...r, ...patch } : r)) })}
+          onRemove={
+            rooms.length > 1 ? () => dispatch({ type: 'rooms', rooms: rooms.filter((_, i) => i !== index) }) : undefined
+          }
+        />
+      ))}
       <button
         type="button"
         onClick={() =>
@@ -160,5 +96,84 @@ export function HomeStep({ state, dispatch }: { state: State; dispatch: Dispatch
         </fieldset>
       </div>
     </section>
+  )
+}
+
+/** One room: name, type, size (a preset or square metres), purifier and window habit; Remove when there are others. */
+function RoomFields({
+  room,
+  set,
+  onRemove,
+}: {
+  room: RoomDraft
+  set: (patch: Partial<RoomDraft>) => void
+  onRemove?: () => void
+}) {
+  const { t } = useLanguage()
+  const presetSize = PRESET_SIZES.includes(room.areaM2)
+  return (
+    <article className="grid gap-4 glass-soft rounded-2xl p-4 sm:grid-cols-2">
+      <label>
+        {label(t('onboarding.roomName'), t('onboarding.roomNameHelp'))}
+        <input className={fieldClass} value={room.name} onChange={e => set({ name: e.target.value })} />
+      </label>
+      <label>
+        {label(t('onboarding.roomType'), t('onboarding.roomTypeHelp'))}
+        {select(
+          room.kind,
+          v => set({ kind: v as RoomDraft['kind'] }),
+          ['bedroom', 'living', 'kitchen', 'study', 'other'].map(
+            v => [v, t(`onboarding.roomTypes.${v}`)] as [string, string],
+          ),
+        )}
+      </label>
+      <label>
+        {label(t('onboarding.roomSize'), t('onboarding.roomSizeHelp'))}
+        <select
+          className={fieldClass}
+          value={presetSize ? String(room.areaM2) : 'custom'}
+          onChange={e => set({ areaM2: e.target.value === 'custom' ? 15 : Number(e.target.value) })}
+        >
+          <option value="10">{t('onboarding.roomSizes.small')}</option>
+          <option value="14">{t('onboarding.roomSizes.medium')}</option>
+          <option value="20">{t('onboarding.roomSizes.large')}</option>
+          <option value="custom">{t('onboarding.roomSizes.custom')}</option>
+        </select>
+        {!presetSize && (
+          <input
+            type="number"
+            min="3"
+            max="200"
+            inputMode="decimal"
+            aria-label={t('onboarding.roomSize')}
+            className={fieldClass}
+            value={room.areaM2}
+            onChange={e => set({ areaM2: Number(e.target.value) })}
+          />
+        )}
+      </label>
+      <label>
+        {label(t('onboarding.purifier'), t('onboarding.purifierHelp'))}
+        {select(String(room.purifierCadr ?? 0), v => set({ purifierCadr: Number(v) || null }), [
+          ['0', t('onboarding.purifierSizes.none')],
+          ['100', t('onboarding.purifierSizes.small')],
+          ['180', t('onboarding.purifierSizes.medium')],
+          ['300', t('onboarding.purifierSizes.large')],
+        ])}
+      </label>
+      <label className="sm:col-span-2">
+        {label(t('onboarding.windowHabit'), t('onboarding.windowHelp'))}
+        {select(room.windowHabit, v => set({ windowHabit: v as RoomDraft['windowHabit'] }), [
+          ['mostly_closed', t('onboarding.windows.closed')],
+          ['open_morning', t('onboarding.windows.morning')],
+          ['open_often', t('onboarding.windows.often')],
+        ])}
+      </label>
+      {onRemove && (
+        <button type="button" onClick={onRemove} className="text-left text-sm font-bold text-rose-700">
+          {t('onboarding.removeRoom')}
+        </button>
+      )}
+    </article>
   )
 }

@@ -98,17 +98,6 @@ function MemberCard({
 }) {
   const { t } = useLanguage()
   const name = member.nickname || t('onboarding.member', { number: index + 1 })
-  const toggleCondition = (condition: Condition) =>
-    set({
-      conditions: member.conditions.includes(condition)
-        ? member.conditions.filter(item => item !== condition)
-        : [...member.conditions, condition],
-    })
-  const conditions: [Condition, string][] = [
-    ['asthma_copd', t('onboarding.asthma')],
-    ['heart', t('onboarding.heart')],
-    ['pregnancy', t('onboarding.pregnancy')],
-  ]
   return (
     <article className="glass-soft rounded-2xl p-4">
       <div className="flex items-center justify-between gap-3">
@@ -137,125 +126,138 @@ function MemberCard({
           </button>
         )}
       </div>
-      {expanded && (
-        <div className="mt-4 grid gap-4 sm:grid-cols-2">
-          <label>
-            {label(t('onboarding.nickname'), t('onboarding.nicknameHelp'))}
-            <input
-              className={fieldClass}
-              value={member.nickname}
-              maxLength={30}
-              autoComplete="nickname"
-              onChange={e => set({ nickname: e.target.value })}
-            />
-          </label>
-          <label>
-            {label(t('onboarding.avatar'), t('onboarding.avatarHelp'))}
-            <select className={fieldClass} value={member.avatar} onChange={e => set({ avatar: e.target.value })}>
-              {AVATARS.map(a => (
-                <option key={a}>{a}</option>
-              ))}
-            </select>
-          </label>
-          <label>
-            {label(t('onboarding.ageGroup'), t('onboarding.ageHelp'))}
-            {select(member.ageGroup, v => set({ ageGroup: v as MemberDraft['ageGroup'] }), AGE_GROUPS)}
-          </label>
-          <fieldset className="sm:col-span-2">
-            <legend className="text-sm font-bold">{label(t('onboarding.health'), t('onboarding.optional'))}</legend>
-            <div className="mt-2 flex flex-wrap gap-3">
-              {conditions.map(([key, text]) => (
-                <label key={key} className="flex min-h-10 items-center gap-2 text-sm">
-                  <input
-                    type="checkbox"
-                    checked={member.conditions.includes(key)}
-                    onChange={() => toggleCondition(key)}
-                  />
-                  {text}
-                </label>
-              ))}
-            </div>
-          </fieldset>
-          <label>
-            {label(t('onboarding.commute'), t('onboarding.commuteHelp'))}
-            {select(
-              member.commuteMode,
-              v => set({ commuteMode: v as MemberDraft['commuteMode'] }),
-              COMMUTE_MODES.map(v => [v, t(`onboarding.modes.${v}`)]),
-            )}
-          </label>
-          <label>
-            {label(t('onboarding.commuteStart'), t('onboarding.timeHelp'))}
-            <input
-              type="time"
-              className={fieldClass}
-              value={member.commuteStart ?? ''}
-              onChange={e => set({ commuteStart: e.target.value || null })}
-            />
-          </label>
-          <label>
-            {label(t('onboarding.commuteMinutes'), t('onboarding.minutesCommute'))}
-            <input
-              type="number"
-              min="0"
-              max="240"
-              inputMode="numeric"
-              className={fieldClass}
-              value={member.commuteMinutes ?? ''}
-              onChange={e => set({ commuteMinutes: numOrNull(e.target.value) })}
-            />
-          </label>
-          <label>
-            {label(t('onboarding.commuteKm'), t('onboarding.distanceHelp'))}
-            <input
-              type="number"
-              min="0"
-              max="300"
-              inputMode="decimal"
-              className={fieldClass}
-              value={member.commuteKm ?? ''}
-              onChange={e => set({ commuteKm: numOrNull(e.target.value) })}
-            />
-          </label>
-          <label>
-            {label(t('onboarding.activity'), t('onboarding.activityHelp'))}
-            {select(
-              member.activity,
-              v => set({ activity: v as MemberDraft['activity'] }),
-              ACTIVITIES.map(v => [v, t(`onboarding.activities.${v}`)]),
-            )}
-          </label>
-          <label>
-            {label(t('onboarding.activityStart'), t('onboarding.timeHelp'))}
-            <input
-              type="time"
-              className={fieldClass}
-              value={member.activityStart ?? ''}
-              onChange={e => set({ activityStart: e.target.value || null })}
-            />
-          </label>
-          <label>
-            {label(t('onboarding.activityMinutes'), t('onboarding.minutesActivity'))}
-            <input
-              type="number"
-              min="0"
-              max="300"
-              inputMode="numeric"
-              className={fieldClass}
-              value={member.activityMinutes ?? ''}
-              onChange={e => set({ activityMinutes: numOrNull(e.target.value) })}
-            />
-          </label>
-          <label>
-            {label(t('onboarding.daytime'), t('onboarding.daytimeHelp'))}
-            {select(
-              member.daytimeIndoors,
-              v => set({ daytimeIndoors: v as MemberDraft['daytimeIndoors'] }),
-              DAYTIME_PLACES.map(v => [v, t(`onboarding.places.${v}`)]),
-            )}
-          </label>
-        </div>
-      )}
+      {expanded && <MemberFields member={member} set={set} />}
     </article>
+  )
+}
+
+/** The member's health and routine: what the exposure maths needs (age, conditions, commute, outdoor time, daytime place). */
+function MemberFields({ member, set }: { member: MemberDraft; set: (patch: Partial<MemberDraft>) => void }) {
+  const { t } = useLanguage()
+  const toggleCondition = (condition: Condition) =>
+    set({
+      conditions: member.conditions.includes(condition)
+        ? member.conditions.filter(item => item !== condition)
+        : [...member.conditions, condition],
+    })
+  const conditions: [Condition, string][] = [
+    ['asthma_copd', t('onboarding.asthma')],
+    ['heart', t('onboarding.heart')],
+    ['pregnancy', t('onboarding.pregnancy')],
+  ]
+  return (
+    <div className="mt-4 grid gap-4 sm:grid-cols-2">
+      <label>
+        {label(t('onboarding.nickname'), t('onboarding.nicknameHelp'))}
+        <input
+          className={fieldClass}
+          value={member.nickname}
+          maxLength={30}
+          autoComplete="nickname"
+          onChange={e => set({ nickname: e.target.value })}
+        />
+      </label>
+      <label>
+        {label(t('onboarding.avatar'), t('onboarding.avatarHelp'))}
+        <select className={fieldClass} value={member.avatar} onChange={e => set({ avatar: e.target.value })}>
+          {AVATARS.map(a => (
+            <option key={a}>{a}</option>
+          ))}
+        </select>
+      </label>
+      <label>
+        {label(t('onboarding.ageGroup'), t('onboarding.ageHelp'))}
+        {select(member.ageGroup, v => set({ ageGroup: v as MemberDraft['ageGroup'] }), AGE_GROUPS)}
+      </label>
+      <fieldset className="sm:col-span-2">
+        <legend className="text-sm font-bold">{label(t('onboarding.health'), t('onboarding.optional'))}</legend>
+        <div className="mt-2 flex flex-wrap gap-3">
+          {conditions.map(([key, text]) => (
+            <label key={key} className="flex min-h-10 items-center gap-2 text-sm">
+              <input type="checkbox" checked={member.conditions.includes(key)} onChange={() => toggleCondition(key)} />
+              {text}
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      <label>
+        {label(t('onboarding.commute'), t('onboarding.commuteHelp'))}
+        {select(
+          member.commuteMode,
+          v => set({ commuteMode: v as MemberDraft['commuteMode'] }),
+          COMMUTE_MODES.map(v => [v, t(`onboarding.modes.${v}`)]),
+        )}
+      </label>
+      <label>
+        {label(t('onboarding.commuteStart'), t('onboarding.timeHelp'))}
+        <input
+          type="time"
+          className={fieldClass}
+          value={member.commuteStart ?? ''}
+          onChange={e => set({ commuteStart: e.target.value || null })}
+        />
+      </label>
+      <label>
+        {label(t('onboarding.commuteMinutes'), t('onboarding.minutesCommute'))}
+        <input
+          type="number"
+          min="0"
+          max="240"
+          inputMode="numeric"
+          className={fieldClass}
+          value={member.commuteMinutes ?? ''}
+          onChange={e => set({ commuteMinutes: numOrNull(e.target.value) })}
+        />
+      </label>
+      <label>
+        {label(t('onboarding.commuteKm'), t('onboarding.distanceHelp'))}
+        <input
+          type="number"
+          min="0"
+          max="300"
+          inputMode="decimal"
+          className={fieldClass}
+          value={member.commuteKm ?? ''}
+          onChange={e => set({ commuteKm: numOrNull(e.target.value) })}
+        />
+      </label>
+      <label>
+        {label(t('onboarding.activity'), t('onboarding.activityHelp'))}
+        {select(
+          member.activity,
+          v => set({ activity: v as MemberDraft['activity'] }),
+          ACTIVITIES.map(v => [v, t(`onboarding.activities.${v}`)]),
+        )}
+      </label>
+      <label>
+        {label(t('onboarding.activityStart'), t('onboarding.timeHelp'))}
+        <input
+          type="time"
+          className={fieldClass}
+          value={member.activityStart ?? ''}
+          onChange={e => set({ activityStart: e.target.value || null })}
+        />
+      </label>
+      <label>
+        {label(t('onboarding.activityMinutes'), t('onboarding.minutesActivity'))}
+        <input
+          type="number"
+          min="0"
+          max="300"
+          inputMode="numeric"
+          className={fieldClass}
+          value={member.activityMinutes ?? ''}
+          onChange={e => set({ activityMinutes: numOrNull(e.target.value) })}
+        />
+      </label>
+      <label>
+        {label(t('onboarding.daytime'), t('onboarding.daytimeHelp'))}
+        {select(
+          member.daytimeIndoors,
+          v => set({ daytimeIndoors: v as MemberDraft['daytimeIndoors'] }),
+          DAYTIME_PLACES.map(v => [v, t(`onboarding.places.${v}`)]),
+        )}
+      </label>
+    </div>
   )
 }

@@ -1,4 +1,4 @@
-import type { HouseholdDraft, MemberDraft, Place, RoomDraft } from '@/lib/core/schemas'
+import type { HouseholdDraft, Lang, MemberDraft, Place, RoomDraft } from '@/lib/core/schemas'
 import type { EditDraft } from '@/lib/household-edit'
 
 // Onboarding form state: the draft household plus search, saving and error UI state, and the reducer that updates it.
@@ -94,5 +94,39 @@ export function reducer(state: State, action: Action): State {
       return { ...state, draft: { ...state.draft, rooms: action.rooms } }
     case 'expanded':
       return { ...state, expanded: action.index }
+  }
+}
+
+export type EditStep = 'location' | 'family' | 'home'
+const EDIT_STEPS: Record<EditStep, number> = { location: 0, family: 1, home: 2 }
+
+/** Where onboarding opens: the step being edited from Settings, else ?step=1–3 (clamped), else the first step. */
+export function initialStep(editing: EditStep | null, requested: string | null) {
+  if (editing) return EDIT_STEPS[editing]
+  return requested ? Math.min(2, Math.max(0, Number(requested) - 1 || 0)) : 0
+}
+
+/** A fresh form: one blank member and one bedroom. `?state=search-empty` pre-fills a search with no results. */
+export function initialState(init: { step: number; lang: Lang; bedroomName: string; sample: string | null }): State {
+  return {
+    step: init.step,
+    draft: {
+      name: 'My family',
+      lat: 0,
+      lon: 0,
+      placeLabel: '',
+      lang: init.lang,
+      cookingFuel: 'lpg_png',
+      indoorSources: [],
+      members: [blankMember()],
+      rooms: [{ ...blankRoom(), name: init.bedroomName }],
+    },
+    query: init.sample === 'search-empty' ? 'zz' : '',
+    search: [],
+    searching: false,
+    busy: false,
+    error: '',
+    locationMessage: '',
+    expanded: 0,
   }
 }

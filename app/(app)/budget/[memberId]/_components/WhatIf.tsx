@@ -1,31 +1,19 @@
 'use client'
 import Link from 'next/link'
 import { useMemo, useState } from 'react'
-import { ArrowLeft, Check, Sparkles } from 'lucide-react'
+import { ArrowLeft, Check } from 'lucide-react'
 import { BreathRing, ImpactChip } from '@/components/hh'
-import { bandDetails } from '@/lib/aqi'
 import { type Member, type Room } from '@/lib/app-data'
 import { baseScenario, evaluate, impactBetween, type ActionContext } from '@/lib/core/actions'
-import { bandFromPm25 } from '@/lib/core/aqi'
-import { roundCig, roundUg, type BlockResult } from '@/lib/core/dose'
+import { roundCig, roundUg } from '@/lib/core/dose'
 import { modeSwitchCo2, NO_CO2 } from '@/lib/core/emissions'
-import type { CommuteMode } from '@/lib/core/schemas'
-import { hourIst, toMinutes } from '@/lib/core/time'
+import { hourIst } from '@/lib/core/time'
 import { useLanguage } from '@/lib/i18n'
 import { supabase } from '@/lib/supabase/client'
 import { useTween } from '@/lib/useTween'
-import { Switch } from './Switch'
-import {
-  clock,
-  commutes,
-  goesOut,
-  saveHabits,
-  kindOf,
-  preset,
-  savedHabits,
-  scenarioOf,
-  type Choices,
-} from '../_lib/scenario'
+import { DayTimeline } from './DayTimeline'
+import { WhatIfChoices } from './WhatIfChoices'
+import { commutes, dayBlocks, preset, saveHabits, savedHabits, scenarioOf, type Choices } from '../_lib/scenario'
 
 /** The What-If panel: switch commute, mask, purifier and window choices and watch the day budget change. */
 export function WhatIf({
@@ -59,7 +47,6 @@ export function WhatIf({
   )
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState(false)
-  const [block, setBlock] = useState<BlockResult | null>(null)
   // "Saved" holds only for the exact choices that were saved; any change makes a new object.
   const [savedChoices, setSavedChoices] = useState<Choices | null>(null)
   const saved = savedChoices === choices
@@ -91,19 +78,6 @@ export function WhatIf({
     setSavedChoices(choices)
     onSaved()
   }
-  const modes = [...new Set<CommuteMode>([member.commuteMode, 'metro', 'bus', 'car_ac', 'walk'])].filter(
-    m => m !== 'none',
-  )
-  const day = next.perBlock.map(b => ({
-    result: b,
-    kind: kindOf(b),
-    start: toMinutes(b.block.start) / 60,
-    end: toMinutes(b.block.end) / 60 || 24,
-    band: bandFromPm25(b.meanPm25),
-  }))
-  const shown = block && day.find(d => d.result === block)
-  const describe = (d: (typeof day)[number]) =>
-    `${clock(d.start)}–${clock(d.end)} · ${t(`budget.blocks.${d.kind}`)} · ${t(`bands.${d.band}`)}`
 
   return (
     <div className="relative isolate">
@@ -135,115 +109,10 @@ export function WhatIf({
               {t('budget.inhaled', { value: roundUg(next.inhaledUg).toLocaleString('en-IN') })}
             </p>
 
-            <div className="mt-6 text-left">
-              <h2 className="text-sm font-extrabold">{t('budget.yourDay')}</h2>
-              <div
-                className="mt-2 flex h-12 overflow-hidden rounded-2xl ring-1 ring-ink/10 dark:ring-white/10"
-                role="group"
-                aria-label={t('budget.yourDay')}
-              >
-                {day.map(d => (
-                  <button
-                    key={`${d.kind}-${d.start}`}
-                    type="button"
-                    aria-pressed={block === d.result}
-                    onClick={() => setBlock(block === d.result ? null : d.result)}
-                    title={describe(d)}
-                    aria-label={describe(d)}
-                    className="relative min-w-6 border-r border-paper/60 transition-opacity last:border-0 hover:opacity-90 aria-pressed:ring-2 aria-pressed:ring-inset aria-pressed:ring-ink"
-                    style={{ flexGrow: d.end - d.start, flexBasis: 0, backgroundColor: bandDetails[d.band].fill }}
-                  >
-                    {d.end - d.start >= 3 && (
-                      <span
-                        className="absolute inset-0 grid place-items-center truncate px-1 text-[10px] font-extrabold"
-                        style={{ color: bandDetails[d.band].foreground }}
-                      >
-                        {t(`budget.blocks.${d.kind}`)}
-                      </span>
-                    )}
-                  </button>
-                ))}
-              </div>
-              <div
-                className="mt-1 flex justify-between text-[10px] font-bold text-ink/65 dark:text-white/50"
-                aria-hidden="true"
-              >
-                <span>00</span>
-                <span>06</span>
-                <span>12</span>
-                <span>18</span>
-                <span>24</span>
-              </div>
-              <p className="mt-2 min-h-5 text-sm" aria-live="polite">
-                {shown ? (
-                  describe(shown)
-                ) : (
-                  <span className="text-ink/65 dark:text-white/50">{t('budget.tapBlock')}</span>
-                )}
-              </p>
-            </div>
+            <DayTimeline blocks={dayBlocks(next.perBlock)} />
           </section>
 
-          <section className="glass rounded-3xl p-5" aria-labelledby="whatif-title">
-            <h2 id="whatif-title" className="flex items-center gap-2 text-xl font-extrabold">
-              <Sparkles size={19} className="text-clean-deep" aria-hidden="true" />
-              {t('budget.whatIf')}
-            </h2>
-            <p className="mt-1 text-sm text-ink/65 dark:text-white/60">{t('budget.whatIfHelp')}</p>
-
-            {commutes(member) && (
-              <fieldset className="mt-5">
-                <legend className="text-sm font-extrabold">{t('budget.commuteMode')}</legend>
-                <div className="mt-2 grid grid-cols-5 gap-1 rounded-2xl bg-ink/5 p-1 dark:bg-white/10">
-                  {modes.map(mode => (
-                    <label key={mode} className="relative">
-                      <input
-                        type="radio"
-                        name="mode"
-                        value={mode}
-                        checked={choices.mode === mode}
-                        onChange={() => set({ mode })}
-                        className="peer sr-only"
-                      />
-                      <span className="grid min-h-11 cursor-pointer place-items-center rounded-xl px-1 text-center text-xs font-extrabold transition-colors peer-checked:bg-paper peer-checked:shadow-sm peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-clean-deep dark:peer-checked:bg-night">
-                        {t(`onboarding.modes.${mode}`)}
-                      </span>
-                    </label>
-                  ))}
-                </div>
-              </fieldset>
-            )}
-
-            <div className="mt-4">
-              {goesOut(member) && (
-                <Switch
-                  label={t('budget.moveOutdoor')}
-                  checked={choices.moveOutdoor}
-                  onChange={moveOutdoor => set({ moveOutdoor })}
-                />
-              )}
-              {commutes(member) && (
-                <Switch label={t('budget.n95')} checked={choices.n95} onChange={n95 => set({ n95 })} />
-              )}
-              {rooms
-                .filter(r => r.purifierCadr)
-                .map(room => (
-                  <Switch
-                    key={room.id}
-                    label={t('budget.purifier', { room: room.name })}
-                    checked={choices.purifiers[room.id] ?? false}
-                    onChange={on => set({ purifiers: { ...choices.purifiers, [room.id]: on } })}
-                  />
-                ))}
-              {rooms.length > 0 && (
-                <Switch
-                  label={t('budget.windows')}
-                  checked={choices.windowsClosed}
-                  onChange={windowsClosed => set({ windowsClosed })}
-                />
-              )}
-            </div>
-          </section>
+          <WhatIfChoices member={member} rooms={rooms} choices={choices} set={set} />
         </div>
       </div>
 

@@ -24,6 +24,13 @@ async function axe(page: Page, name: string) {
 }
 
 test('a new family, from Welcome to Delete my data', async ({ page }) => {
+  // Every page of the walk runs clean: no uncaught error, and no error the app logs itself (a shader that fails to
+  // compile or link logs one: lib/gl). The browser's own network-failure lines are not the app's.
+  const errors: string[] = []
+  page.on('pageerror', err => errors.push(`pageerror: ${err.message}`))
+  page.on('console', msg => {
+    if (msg.type() === 'error' && !msg.text().startsWith('Failed to load resource')) errors.push(msg.text())
+  })
   await page.goto('/')
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
   await axe(page, 'welcome')
@@ -90,4 +97,5 @@ test('a new family, from Welcome to Delete my data', async ({ page }) => {
   await expect(page.getByText('Your data was deleted.')).toBeVisible()
   await page.goto('/today')
   await page.waitForURL(url => url.pathname === '/')
+  expect(errors).toEqual([])
 })

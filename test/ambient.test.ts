@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from 'vitest'
-import { afterSettle, softwareGl } from '../lib/ambient'
+import { afterSettle, listen, softwareGl } from '../lib/ambient'
 
 const gl = (renderer: string, debugInfo = true) =>
   ({
@@ -29,5 +29,17 @@ describe('afterSettle', () => {
     await vi.advanceTimersByTimeAsync(3000) // settle delay, then the idle callback (or its timeout)
     expect(done).toHaveBeenCalled()
     vi.useRealTimers()
+  })
+})
+
+describe('listen', () => {
+  it('adds the listener and returns its removal', () => {
+    const target = new EventTarget()
+    const handler = vi.fn()
+    const off = listen(target, 'ping', handler)
+    target.dispatchEvent(new Event('ping'))
+    off()
+    target.dispatchEvent(new Event('ping'))
+    expect(handler).toHaveBeenCalledTimes(1)
   })
 })

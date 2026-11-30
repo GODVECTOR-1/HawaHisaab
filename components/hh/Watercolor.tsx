@@ -9,6 +9,7 @@
 
 import { useEffect, useRef } from 'react'
 import { afterSettle, softwareGl } from '@/lib/ambient'
+import { bindFullScreenTriangle, createProgram } from '@/lib/gl'
 
 type WatercolorParams = {
   wetness: number
@@ -156,6 +157,8 @@ const flow = (t: number) => [
 ]
 
 /** One wash per layer: position, radii, rotation, strength, colour and bloom, drifting with time t. */
+const VERTEX = 'attribute vec2 position; void main(){gl_Position=vec4(position,0.0,1.0);}'
+
 function layers(p: WatercolorParams, stops: string[], divs: number[] | undefined, t: number) {
   const rand = lcg(p.seed * 8191)
   const pig = absorption(stops)
@@ -213,34 +216,10 @@ export function Watercolor({ recipe = CANDY_SKY, className = '' }: { recipe?: Wa
       powerPreference: 'low-power',
     })
     if (!canvas || !gl) return // the CSS gradient behind the canvas stays visible
-    const program = gl.createProgram()
+    const program = createProgram(gl, VERTEX, FRAGMENT, 'Watercolor')
     if (!program) return
-    for (const [kind, source] of [
-      [gl.VERTEX_SHADER, 'attribute vec2 position; void main(){gl_Position=vec4(position,0.0,1.0);}'],
-      [gl.FRAGMENT_SHADER, FRAGMENT],
-    ] as const) {
-      const shader = gl.createShader(kind)
-      if (!shader) return
-      gl.shaderSource(shader, source)
-      gl.compileShader(shader)
-      if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
-        console.warn('Watercolor shader:', gl.getShaderInfoLog(shader))
-        return
-      }
-      gl.attachShader(program, shader)
-      gl.deleteShader(shader)
-    }
-    gl.linkProgram(program)
-    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
-      console.warn('Watercolor link:', gl.getProgramInfoLog(program))
-      return
-    }
     gl.useProgram(program)
-    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer())
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW)
-    const position = gl.getAttribLocation(program, 'position')
-    gl.enableVertexAttribArray(position)
-    gl.vertexAttribPointer(position, 2, gl.FLOAT, false, 0, 0)
+    bindFullScreenTriangle(gl, program, 'position')
     gl.bindTexture(gl.TEXTURE_2D, gl.createTexture())
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR)
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR)

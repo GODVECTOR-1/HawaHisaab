@@ -4,6 +4,7 @@ import type { Room } from '../../lib/app-data'
 import type { BlockResult } from '../../lib/core/dose'
 import {
   clock,
+  dayBlocks,
   kindOf,
   preset,
   savedHabits,
@@ -37,6 +38,12 @@ describe('budget scenario helpers', () => {
     expect(preset('purifier_bedroom_night', choices, rooms).purifiers).toEqual({ r2: true })
     expect(preset('purifier_bedroom_night', choices, rooms.slice(0, 1))).toBe(choices) // no bedroom purifier
     expect(preset(null, choices, rooms)).toBe(choices)
+  })
+
+  it('dayBlocks gives each block its kind, fractional hours (a midnight end is 24) and air band', () => {
+    const late = { block: { activity: 'sleep', place: 'home', start: '22:30', end: '00:00' }, meanPm25: 20 }
+    const [b] = dayBlocks([late as unknown as BlockResult])
+    expect(b).toMatchObject({ kind: 'sleep', start: 22.5, end: 24, band: 'good' })
   })
 
   it('clock formats a fractional hour', () => {

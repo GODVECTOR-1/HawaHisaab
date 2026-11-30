@@ -1,12 +1,12 @@
 import { ipAddress } from '@vercel/functions'
 import { RoomCoachRequest, type FallbackReason, type RoomCoachResponse } from '@/lib/core/schemas'
 import { hourIst } from '@/lib/core/time'
-import { HOUSEHOLD_SELECT, HouseholdRow } from '@/lib/household-row'
 import { getAir } from '@/lib/server/air'
 import { aiAvailable } from '@/lib/server/gemini'
 import { Fallback, sharedGemini } from '@/lib/server/shared-gemini'
 import { ROOM_PROMPT_V, ROOM_SYSTEM, roomSchema, validateRooms, type AiRooms } from '@/lib/server/room-ai'
 import { buildRoomContext, rulesRooms, toRoomsResponse } from '@/lib/server/room-input'
+import { loadHousehold } from '@/lib/server/household'
 import { RouteError, withRoute } from '@/lib/server/route'
 
 export const maxDuration = 30
@@ -16,14 +16,7 @@ export const POST = withRoute(
   { auth: 'required', limit: { perHour: 240 }, input: RoomCoachRequest },
   async ({ input, supabase, request, log }) => {
     const now = new Date()
-    const { data, error } = await supabase
-      .from('households')
-      .select(HOUSEHOLD_SELECT)
-      .eq('id', input.householdId)
-      .maybeSingle()
-    if (error) throw new RouteError('DB_UNAVAILABLE', 'Could not load the household.', { retryAfter: 5 })
-    if (!data) throw new RouteError('NOT_FOUND', 'Household not found.') // also another sign-in's household (RLS)
-    const row = HouseholdRow.parse(data)
+    const row = await loadHousehold(supabase, input.householdId)
     if (input.roomId && !row.rooms.some(r => r.id === input.roomId))
       throw new RouteError('NOT_FOUND', 'Room not found.')
     const headers = { 'cache-control': 'private, no-store' }

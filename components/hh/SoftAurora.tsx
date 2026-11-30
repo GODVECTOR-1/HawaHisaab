@@ -7,61 +7,36 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import './SoftAurora.css'
 
-import { afterSettle, softwareGl } from '@/lib/ambient'
+import { afterSettle, listen, softwareGl } from '@/lib/ambient'
+import { createProgram } from '@/lib/gl'
 import { FRAGMENT, MAX_PULSES, VERTEX } from './shaders/soft-aurora'
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value))
+/** Smootherstep on 0–1: eases the pulses and the intro in and out. */
+const smoother = (t: number) => {
+  const x = clamp(t, 0, 1)
+  return x * x * x * (x * (x * 6 - 15) + 10)
+}
 
-const parseColor = (value: string): [number, number, number] | null => {
+type RGB = [number, number, number]
+/** '#rgb', '#rrggbb' or 'rgb(…)' → RGB 0–1, or null when it is none of these. */
+const parseColor = (value: string): RGB | null => {
   const text = String(value || '').trim()
   const hex = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(text)
   if (hex) {
     const digits = hex[1] ?? ''
     const full = digits.length === 3 ? digits.replace(/./g, digit => digit + digit) : digits
-    return [0, 2, 4].map(index => parseInt(full.slice(index, index + 2), 16) / 255) as [number, number, number]
+    return [0, 2, 4].map(index => parseInt(full.slice(index, index + 2), 16) / 255) as RGB
   }
   const rgb = /^rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)/i.exec(text)
-  if (rgb)
-    return [rgb[1], rgb[2], rgb[3]].map(channel => clamp(parseFloat(channel ?? '0') / 255, 0, 1)) as [
-      number,
-      number,
-      number,
-    ]
+  if (rgb) return [rgb[1], rgb[2], rgb[3]].map(channel => clamp(parseFloat(channel ?? '0') / 255, 0, 1)) as RGB
   return null
 }
 
-const compile = (gl: WebGL2RenderingContext, type: number, source: string) => {
-  const shader = gl.createShader(type)
-  if (!shader) return null
-  gl.shaderSource(shader, source)
-  gl.compileShader(shader)
-  if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
-    console.error(gl.getShaderInfoLog(shader))
-    gl.deleteShader(shader)
-    return null
-  }
-  return shader
-}
-
+/** The linked program and every active uniform's location by name. */
 const link = (gl: WebGL2RenderingContext) => {
-  const vertex = compile(gl, gl.VERTEX_SHADER, VERTEX)
-  const fragment = compile(gl, gl.FRAGMENT_SHADER, FRAGMENT)
-  const program = vertex && fragment ? gl.createProgram() : null
-  if (!vertex || !fragment || !program) {
-    if (vertex) gl.deleteShader(vertex)
-    if (fragment) gl.deleteShader(fragment)
-    return null
-  }
-  gl.attachShader(program, vertex)
-  gl.attachShader(program, fragment)
-  gl.linkProgram(program)
-  gl.deleteShader(vertex)
-  gl.deleteShader(fragment)
-  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
-    console.error(gl.getProgramInfoLog(program))
-    gl.deleteProgram(program)
-    return null
-  }
+  const program = createProgram(gl, VERTEX, FRAGMENT, 'SoftAurora')
+  if (!program) return null
   const uniforms: Record<string, WebGLUniformLocation | null> = {}
   const count = gl.getProgramParameter(program, gl.ACTIVE_UNIFORMS) as number
   for (let index = 0; index < count; index++) {
@@ -70,11 +45,7 @@ const link = (gl: WebGL2RenderingContext) => {
   }
   return { program, uniforms }
 }
-
-const smoother = (t: number) => {
-  const x = clamp(t, 0, 1)
-  return x * x * x * (x * (x * 6 - 15) + 10)
-}
+type Shader = NonNullable<ReturnType<typeof link>>
 
 type SoftAuroraProps = {
   speed?: number
@@ -101,57 +72,179 @@ type SoftAuroraProps = {
   style?: CSSProperties
 }
 
-const SoftAurora = ({
-  speed = 0.6,
-  scale = 1.5,
-  brightness = 1.0,
-  color1 = '#f7f7f7',
-  color2 = '#e100ff',
-  noiseFrequency = 2.5,
-  noiseAmplitude = 1.0,
-  bandHeight = 0.5,
-  bandSpread = 1.0,
-  octaveDecay = 0.1,
-  layerOffset = 0,
-  colorSpeed = 1.0,
-  spectrum = 1,
-  tilt = 0,
-  enableMouseInteraction = true,
-  mouseInfluence = 0.25,
-  clickPulse = true,
-  intro = true,
-  lightMode = false,
-  opacity = 1,
-  className = '',
-  style,
-}: SoftAuroraProps) => {
+/** Props → shader-ready settings: defaults filled, values clamped, colours as RGB 0–1, tilt in radians. */
+function settingsOf(p: SoftAuroraProps) {
+  return {
+    speed: Math.max(0, p.speed ?? 0.6),
+    scale: Math.max(0.01, p.scale ?? 1.5),
+    brightness: Math.max(0, p.brightness ?? 1),
+    color1: parseColor(p.color1 ?? '#f7f7f7') || ([0.969, 0.969, 0.969] as RGB),
+    color2: parseColor(p.color2 ?? '#e100ff') || ([0.882, 0, 1] as RGB),
+    noiseFrequency: Math.max(0.01, p.noiseFrequency ?? 2.5),
+    noiseAmplitude: Math.max(0, p.noiseAmplitude ?? 1),
+    bandHeight: p.bandHeight ?? 0.5,
+    bandSpread: Math.max(0, p.bandSpread ?? 1),
+    octaveDecay: Math.max(0, p.octaveDecay ?? 0.1),
+    layerOffset: p.layerOffset ?? 0,
+    colorSpeed: p.colorSpeed ?? 1,
+    spectrum: clamp(p.spectrum ?? 1, 0, 1),
+    tilt: (clamp(p.tilt ?? 0, -90, 90) * Math.PI) / 180,
+    mouse: p.enableMouseInteraction ?? true,
+    influence: Math.max(0, p.mouseInfluence ?? 0.25),
+    clickPulse: p.clickPulse ?? true,
+    intro: p.intro ?? true,
+    light: p.lightMode ?? false,
+    opacity: clamp(p.opacity ?? 1, 0, 1),
+  }
+}
+type Settings = ReturnType<typeof settingsOf>
+
+/** Sizes the canvas below CSS resolution (finer noise needs more pixels); returns the CSS size. */
+function fitCanvas(canvas: HTMLCanvasElement, container: HTMLElement, s: Settings) {
+  const rect = container.getBoundingClientRect()
+  const width = Math.max(1, rect.width)
+  const height = Math.max(1, rect.height)
+  const ratio = clamp(0.35 + 0.04 * s.noiseFrequency * s.scale, 0.5, 1)
+  const pixelsWide = Math.max(1, Math.round(width * ratio))
+  const pixelsHigh = Math.max(1, Math.round(height * ratio))
+  if (canvas.width !== pixelsWide || canvas.height !== pixelsHigh) {
+    canvas.width = pixelsWide
+    canvas.height = pixelsHigh
+  }
+  return { width, height }
+}
+
+type Pointer = { x: number; y: number; inside: boolean }
+type Mouse = { x: number; y: number; presence: number }
+
+/** The pointer in the container's 0–1 space (y up), and whether it is over the container. */
+function pointerIn(event: PointerEvent, container: HTMLElement): Pointer {
+  const rect = container.getBoundingClientRect()
+  return {
+    x: (event.clientX - rect.left) / Math.max(1, rect.width),
+    y: 1 - (event.clientY - rect.top) / Math.max(1, rect.height),
+    inside:
+      event.clientX >= rect.left &&
+      event.clientX <= rect.right &&
+      event.clientY >= rect.top &&
+      event.clientY <= rect.bottom,
+  }
+}
+
+/** Pointer input, read on the window (the aurora sits behind the page): the cursor, and `onTap` per click or tap. */
+function listenToPointer(container: HTMLElement, pointer: Pointer, onTap: (spot: Pointer) => void, wake: () => void) {
+  const onLeave = () => {
+    pointer.inside = false
+    wake()
+  }
+  const passive = { passive: true }
+  return [
+    listen<PointerEvent>(
+      window,
+      'pointermove',
+      event => {
+        Object.assign(pointer, pointerIn(event, container))
+        wake()
+      },
+      passive,
+    ),
+    listen<PointerEvent>(
+      window,
+      'pointerdown',
+      event => {
+        const spot = pointerIn(event, container)
+        if (spot.inside) onTap(spot)
+      },
+      passive,
+    ),
+    ...(['pointerup', 'pointercancel'] as const).map(type =>
+      listen<PointerEvent>(window, type, event => event.pointerType !== 'mouse' && onLeave(), passive),
+    ),
+    listen(document.documentElement, 'pointerleave', onLeave),
+  ]
+}
+
+/** Eases the shader's cursor toward the pointer (or back to the centre); true while it is still moving. */
+function followPointer(mouse: Mouse, pointer: Pointer, tracking: boolean, dt: number) {
+  const target = { x: tracking ? pointer.x : 0.5, y: tracking ? pointer.y : 0.5, presence: tracking ? 1 : 0 }
+  const follow = 1 - Math.exp(-dt / 0.325)
+  mouse.x += (target.x - mouse.x) * follow
+  mouse.y += (target.y - mouse.y) * follow
+  mouse.presence += (target.presence - mouse.presence) * (1 - Math.exp(-dt / (tracking ? 0.45 : 0.8)))
+  return (
+    Math.abs(mouse.x - target.x) > 1e-4 ||
+    Math.abs(mouse.y - target.y) > 1e-4 ||
+    Math.abs(target.presence - mouse.presence) > 1e-3
+  )
+}
+
+type Pulse = { x: number; y: number; age: number }
+const PULSE_RISE = 0.18 // seconds to full brightness
+const PULSE_LIFE = 2.6 // seconds until a pulse is gone
+
+/** Ages the click pulses, drops spent ones, and packs [x, y, strength, age] per pulse for the shader. */
+function stepPulses(pulses: Pulse[], data: Float32Array, dt: number) {
+  for (let index = pulses.length - 1; index >= 0; index--) {
+    const pulse = pulses[index]
+    if (!pulse) continue
+    pulse.age += dt
+    if (pulse.age >= PULSE_LIFE) pulses.splice(index, 1)
+  }
+  data.fill(0)
+  pulses.forEach((pulse, index) => {
+    data[index * 4] = pulse.x
+    data[index * 4 + 1] = pulse.y
+    data[index * 4 + 2] =
+      smoother(pulse.age / PULSE_RISE) * (1 - smoother((pulse.age - PULSE_RISE) / (PULSE_LIFE - PULSE_RISE)))
+    data[index * 4 + 3] = pulse.age
+  })
+}
+
+type Frame = { flow: number; hue: number; opening: number; mouse: Mouse; pulses: Float32Array; aspect: number }
+
+/** Uploads every uniform for this frame and draws the full-screen triangle. */
+function draw(gl: WebGL2RenderingContext, shader: Shader, vao: WebGLVertexArrayObject | null, s: Settings, f: Frame) {
+  const { width, height } = gl.canvas
+  const eased = 1 - Math.pow(1 - f.opening, 3)
+  const strength = Math.min(1, s.influence * 4) * f.mouse.presence
+  const shift = s.mouse ? s.influence : 0
+  const u = (name: string) => shader.uniforms[name] ?? null
+  gl.viewport(0, 0, width, height)
+  gl.clearColor(0, 0, 0, 0)
+  gl.clear(gl.COLOR_BUFFER_BIT)
+  gl.useProgram(shader.program)
+  gl.bindVertexArray(vao)
+  gl.uniform2f(u('uResolution'), width, height)
+  gl.uniform1f(u('uFlow'), f.flow)
+  gl.uniform1f(u('uHue'), f.hue)
+  gl.uniform1f(u('uScale'), s.scale)
+  gl.uniform1f(u('uBrightness'), s.brightness)
+  gl.uniform3f(u('uColor1'), ...s.color1)
+  gl.uniform3f(u('uColor2'), ...s.color2)
+  gl.uniform1f(u('uNoiseFreq'), s.noiseFrequency)
+  gl.uniform1f(u('uNoiseAmp'), s.noiseAmplitude)
+  gl.uniform1f(u('uBandHeight'), s.bandHeight)
+  gl.uniform1f(u('uBandSpread'), s.bandSpread)
+  gl.uniform1f(u('uOctaveDecay'), s.octaveDecay)
+  gl.uniform1f(u('uLayerOffset'), s.layerOffset)
+  gl.uniform2f(u('uShift'), (f.mouse.x - 0.5) * shift, (f.mouse.y - 0.5) * shift)
+  gl.uniform4f(u('uCursor'), f.mouse.x * f.aspect, f.mouse.y, strength, 0)
+  gl.uniform4fv(u('uPulses'), f.pulses)
+  gl.uniform1f(u('uSpectrum'), s.spectrum)
+  gl.uniform1f(u('uTilt'), s.tilt)
+  gl.uniform3f(u('uIntro'), smoother(f.opening / 0.7), 1 + 3 * (1 - eased) * (1 - eased), 0.25 + 0.75 * eased)
+  gl.uniform1f(u('uLightMode'), s.light ? 1 : 0)
+  gl.uniform1f(u('uOpacity'), s.opacity)
+  gl.drawArrays(gl.TRIANGLES, 0, 3)
+}
+
+const SoftAurora = (props: SoftAuroraProps) => {
+  const { className = '', style } = props
   const containerRef = useRef<HTMLDivElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const wakeRef = useRef<(() => void) | null>(null)
   const [generation, setGeneration] = useState(0)
-
-  const settings = {
-    speed: Math.max(0, speed),
-    scale: Math.max(0.01, scale),
-    brightness: Math.max(0, brightness),
-    color1: parseColor(color1) || [0.969, 0.969, 0.969],
-    color2: parseColor(color2) || [0.882, 0, 1],
-    noiseFrequency: Math.max(0.01, noiseFrequency),
-    noiseAmplitude: Math.max(0, noiseAmplitude),
-    bandHeight,
-    bandSpread: Math.max(0, bandSpread),
-    octaveDecay: Math.max(0, octaveDecay),
-    layerOffset,
-    colorSpeed,
-    spectrum: clamp(spectrum, 0, 1),
-    tilt: (clamp(tilt, -90, 90) * Math.PI) / 180,
-    mouse: enableMouseInteraction,
-    influence: Math.max(0, mouseInfluence),
-    clickPulse,
-    intro,
-    light: lightMode,
-    opacity: clamp(opacity, 0, 1),
-  }
+  const settings = settingsOf(props)
   const settingsRef = useRef(settings)
 
   // Declared before the render-loop effect, so the loop always reads this render's settings.
@@ -180,13 +273,16 @@ const SoftAurora = ({
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches || softwareGl(gl)
     const vao = gl.createVertexArray()
     const size = { width: 1, height: 1 }
-    const pointer = { x: 0.5, y: 0.5, inside: false }
-    const mouse = { x: 0.5, y: 0.5, presence: 0 }
-    const pulses: { x: number; y: number; age: number }[] = []
-    const pulseData = new Float32Array(MAX_PULSES * 4)
-    let flow = 0
-    let hue = 0
-    let opening = settingsRef.current.intro && !reduced && generation === 0 ? 0 : 1
+    const pointer: Pointer = { x: 0.5, y: 0.5, inside: false }
+    const pulses: Pulse[] = []
+    const f: Frame = {
+      flow: 0,
+      hue: 0,
+      opening: settingsRef.current.intro && !reduced && generation === 0 ? 0 : 1,
+      mouse: { x: 0.5, y: 0.5, presence: 0 },
+      pulses: new Float32Array(MAX_PULSES * 4),
+      aspect: 1,
+    }
     let raf = 0
     let last = 0
     let visible = true
@@ -194,104 +290,29 @@ const SoftAurora = ({
     let lost = false
     // The first frame draws at once; drifting waits until the page has settled (lib/ambient).
     let settled = false
-
     let resizePending = false
-    const applyResize = () => {
-      const s = settingsRef.current
-      const rect = container.getBoundingClientRect()
-      const cssWidth = Math.max(1, rect.width)
-      const cssHeight = Math.max(1, rect.height)
-      const ratio = clamp(0.35 + 0.04 * s.noiseFrequency * s.scale, 0.5, 1)
-      const width = Math.max(1, Math.round(cssWidth * ratio))
-      const height = Math.max(1, Math.round(cssHeight * ratio))
-      if (canvas.width !== width || canvas.height !== height) {
-        canvas.width = width
-        canvas.height = height
-      }
-      size.width = cssWidth
-      size.height = cssHeight
-    }
 
     const frame = (now: number) => {
       raf = 0
       if (resizePending) {
         resizePending = false
-        applyResize()
+        Object.assign(size, fitCanvas(canvas, container, settingsRef.current))
       }
       if (lost) return
       const s = settingsRef.current
       const dt = clamp((now - last) / 1000 || 0, 0, 0.05)
       last = Math.max(last, now)
       const pace = reduced ? 0 : 1
-      flow += dt * s.speed * pace
-      hue += dt * s.speed * s.colorSpeed * pace
-      if (opening < 1) opening = Math.min(1, opening + dt / 2)
-
-      const tracking = s.mouse && pointer.inside
-      const follow = 1 - Math.exp(-dt / 0.325)
-      mouse.x += ((tracking ? pointer.x : 0.5) - mouse.x) * follow
-      mouse.y += ((tracking ? pointer.y : 0.5) - mouse.y) * follow
-      mouse.presence += ((tracking ? 1 : 0) - mouse.presence) * (1 - Math.exp(-dt / (tracking ? 0.45 : 0.8)))
-
-      for (let index = pulses.length - 1; index >= 0; index--) {
-        const pulse = pulses[index]
-        if (!pulse) continue
-        pulse.age += dt
-        if (pulse.age >= 2.6) pulses.splice(index, 1)
-      }
-      pulseData.fill(0)
-      pulses.forEach((pulse, index) => {
-        pulseData[index * 4] = pulse.x
-        pulseData[index * 4 + 1] = pulse.y
-        pulseData[index * 4 + 2] = smoother(pulse.age / 0.18) * (1 - smoother((pulse.age - 0.18) / 2.42))
-        pulseData[index * 4 + 3] = pulse.age
-      })
-
-      const eased = 1 - Math.pow(1 - opening, 3)
-      const aspect = size.width / size.height
-      const strength = Math.min(1, s.influence * 4) * mouse.presence
-      gl.viewport(0, 0, canvas.width, canvas.height)
-      gl.clearColor(0, 0, 0, 0)
-      gl.clear(gl.COLOR_BUFFER_BIT)
-      gl.useProgram(shader.program)
-      gl.bindVertexArray(vao)
-      const u = (name: string) => shader.uniforms[name] ?? null
-      gl.uniform2f(u('uResolution'), canvas.width, canvas.height)
-      gl.uniform1f(u('uFlow'), flow)
-      gl.uniform1f(u('uHue'), hue)
-      gl.uniform1f(u('uScale'), s.scale)
-      gl.uniform1f(u('uBrightness'), s.brightness)
-      gl.uniform3f(u('uColor1'), s.color1[0], s.color1[1], s.color1[2])
-      gl.uniform3f(u('uColor2'), s.color2[0], s.color2[1], s.color2[2])
-      gl.uniform1f(u('uNoiseFreq'), s.noiseFrequency)
-      gl.uniform1f(u('uNoiseAmp'), s.noiseAmplitude)
-      gl.uniform1f(u('uBandHeight'), s.bandHeight)
-      gl.uniform1f(u('uBandSpread'), s.bandSpread)
-      gl.uniform1f(u('uOctaveDecay'), s.octaveDecay)
-      gl.uniform1f(u('uLayerOffset'), s.layerOffset)
-      gl.uniform2f(
-        u('uShift'),
-        (mouse.x - 0.5) * s.influence * (s.mouse ? 1 : 0),
-        (mouse.y - 0.5) * s.influence * (s.mouse ? 1 : 0),
-      )
-      gl.uniform4f(u('uCursor'), mouse.x * aspect, mouse.y, strength, 0)
-      gl.uniform4fv(u('uPulses'), pulseData)
-      gl.uniform1f(u('uSpectrum'), s.spectrum)
-      gl.uniform1f(u('uTilt'), s.tilt)
-      gl.uniform3f(u('uIntro'), smoother(opening / 0.7), 1 + 3 * (1 - eased) * (1 - eased), 0.25 + 0.75 * eased)
-      gl.uniform1f(u('uLightMode'), s.light ? 1 : 0)
-      gl.uniform1f(u('uOpacity'), s.opacity)
-      gl.drawArrays(gl.TRIANGLES, 0, 3)
-
-      const settling =
-        Math.abs(mouse.x - (tracking ? pointer.x : 0.5)) > 1e-4 ||
-        Math.abs(mouse.y - (tracking ? pointer.y : 0.5)) > 1e-4 ||
-        Math.abs((tracking ? 1 : 0) - mouse.presence) > 1e-3 ||
-        pulses.length > 0
-      const busy = !reduced && settled && (s.speed > 0 || opening < 1 || settling)
+      f.flow += dt * s.speed * pace
+      f.hue += dt * s.speed * s.colorSpeed * pace
+      if (f.opening < 1) f.opening = Math.min(1, f.opening + dt / 2)
+      const moving = followPointer(f.mouse, pointer, s.mouse && pointer.inside, dt)
+      stepPulses(pulses, f.pulses, dt)
+      f.aspect = size.width / size.height
+      draw(gl, shader, vao, s, f)
+      const busy = !reduced && settled && (s.speed > 0 || f.opening < 1 || moving || pulses.length > 0)
       if (busy && visible && pageVisible) raf = requestAnimationFrame(frame)
     }
-
     const wake = () => {
       if (raf || lost || !visible || !pageVisible) return
       last = performance.now()
@@ -301,83 +322,38 @@ const SoftAurora = ({
       resizePending = true
       wake()
     }
-    wakeRef.current = () => {
-      resize()
-      wake()
-    }
+    wakeRef.current = resize
 
-    const locate = (event: PointerEvent) => {
-      const rect = container.getBoundingClientRect()
-      return {
-        x: (event.clientX - rect.left) / Math.max(1, rect.width),
-        y: 1 - (event.clientY - rect.top) / Math.max(1, rect.height),
-        inside:
-          event.clientX >= rect.left &&
-          event.clientX <= rect.right &&
-          event.clientY >= rect.top &&
-          event.clientY <= rect.bottom,
-      }
-    }
-
-    const onPointerMove = (event: PointerEvent) => {
-      if (reduced) return
-      const spot = locate(event)
-      pointer.x = spot.x
-      pointer.y = spot.y
-      pointer.inside = spot.inside
-      wake()
-    }
-    const onPointerDown = (event: PointerEvent) => {
-      const s = settingsRef.current
-      const spot = locate(event)
-      if (!spot.inside || !s.clickPulse || reduced) return
+    const pulse = (spot: Pointer) => {
+      if (!settingsRef.current.clickPulse) return
       pulses.push({ x: spot.x * (size.width / size.height), y: spot.y, age: 0 })
       if (pulses.length > MAX_PULSES) pulses.shift()
       wake()
     }
-    const onLeave = () => {
-      pointer.inside = false
-      wake()
-    }
-    const onPointerUp = (event: PointerEvent) => {
-      if (event.pointerType !== 'mouse') onLeave()
-    }
-    window.addEventListener('pointermove', onPointerMove, { passive: true })
-    window.addEventListener('pointerdown', onPointerDown, { passive: true })
-    window.addEventListener('pointerup', onPointerUp, { passive: true })
-    window.addEventListener('pointercancel', onPointerUp, { passive: true })
-    document.documentElement.addEventListener('pointerleave', onLeave)
-
-    const onLost = (event: Event) => {
-      event.preventDefault()
-      lost = true
-      cancelAnimationFrame(raf)
-      raf = 0
-    }
-    const onRestored = () => setGeneration(value => value + 1)
-    canvas.addEventListener('webglcontextlost', onLost)
-    canvas.addEventListener('webglcontextrestored', onRestored)
-
-    const resizeObserver = new ResizeObserver(() => {
-      resize()
-      wake()
-    })
+    const cleanups = [
+      // Reduced motion: no bend and no pulses, so no pointer input at all.
+      ...(reduced ? [] : listenToPointer(container, pointer, pulse, wake)),
+      listen(document, 'visibilitychange', () => {
+        pageVisible = document.visibilityState !== 'hidden'
+        wake()
+      }),
+      listen(canvas, 'webglcontextlost', event => {
+        event.preventDefault()
+        lost = true
+        cancelAnimationFrame(raf)
+        raf = 0
+      }),
+      listen(canvas, 'webglcontextrestored', () => setGeneration(value => value + 1)),
+    ]
+    const resizeObserver = new ResizeObserver(resize)
     resizeObserver.observe(container)
-
     const intersection = new IntersectionObserver(entries => {
       visible = entries.some(entry => entry.isIntersecting)
       wake()
     })
     intersection.observe(container)
 
-    const onVisibility = () => {
-      pageVisible = document.visibilityState !== 'hidden'
-      wake()
-    }
-    document.addEventListener('visibilitychange', onVisibility)
-
     resize()
-    wake()
     let disposed = false
     void afterSettle().then(() => {
       if (disposed) return
@@ -391,14 +367,7 @@ const SoftAurora = ({
       wakeRef.current = null
       resizeObserver.disconnect()
       intersection.disconnect()
-      window.removeEventListener('pointermove', onPointerMove)
-      window.removeEventListener('pointerdown', onPointerDown)
-      window.removeEventListener('pointerup', onPointerUp)
-      window.removeEventListener('pointercancel', onPointerUp)
-      document.documentElement.removeEventListener('pointerleave', onLeave)
-      document.removeEventListener('visibilitychange', onVisibility)
-      canvas.removeEventListener('webglcontextlost', onLost)
-      canvas.removeEventListener('webglcontextrestored', onRestored)
+      for (const off of cleanups) off()
       if (!gl.isContextLost()) {
         gl.deleteVertexArray(vao)
         gl.deleteProgram(shader.program)

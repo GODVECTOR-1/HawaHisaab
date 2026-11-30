@@ -7,34 +7,24 @@
 
 import * as React from 'react'
 import { useEffect, useRef } from 'react'
-import { afterSettle, softwareGl } from '@/lib/ambient'
+import { afterSettle, listen, softwareGl } from '@/lib/ambient'
+import { bindFullScreenTriangle, createProgram } from '@/lib/gl'
 import { FRAG_SRC, VERT_SRC } from './shaders/cloud-sky'
 
 // ponytail: soft clouds look the same at 1x, and the shader is the heaviest thing on the page;
 // raise to 2 if a sharp-sky review ever asks for it.
 const DEFAULT_MAX_DPR = 1
 const FRAME_MS = 33
+const DEFAULT_BACKGROUND = '#0075FF'
 
 // Drift speeds of the cloud layers (cells/sec at Speed 50); the shader-only constants live in shaders/cloud-sky.ts.
 const NEAR_DRIFT = 0.055 // cells/sec at Speed 50
 const FAR_DRIFT = 0.026
 const CIRRUS_DRIFT = 0.014
 
-function compile(gl: WebGLRenderingContext, type: number, src: string): WebGLShader | null {
-  const sh = gl.createShader(type)
-  if (!sh) return null
-  gl.shaderSource(sh, src)
-  gl.compileShader(sh)
-  if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
-    console.error('CloudSky shader:', gl.getShaderInfoLog(sh))
-    gl.deleteShader(sh)
-    return null
-  }
-  return sh
-}
-
 type RGBA = [number, number, number, number]
 
+/** '#rgb[a]', '#rrggbb[aa]' or 'rgb[a](…)' → RGBA 0–1; `fb` when it cannot be read. */
 function parseColor(input: string | undefined, fb: RGBA): RGBA {
   if (!input) return fb
   const str = String(input).trim()
@@ -76,11 +66,11 @@ function clampN(v: number, lo: number, hi: number): number {
 
 type Clouds = { softness?: number; shadow?: number; cirrus?: number }
 export type Sun = { x?: number; y?: number; glow?: string }
-type Pointer = { parallax?: number; wind?: number; damping?: number }
+type PointerOptions = { parallax?: number; wind?: number; damping?: number }
 
 const CLOUD_DEFAULTS: Required<Clouds> = { softness: 100, shadow: 100, cirrus: 45 }
 const SUN_DEFAULTS: Required<Sun> = { x: 78, y: 92, glow: 'rgba(232, 243, 255, 0.9)' }
-const POINTER_DEFAULTS: Required<Pointer> = { parallax: 100, wind: 100, damping: 20 }
+const POINTER_DEFAULTS: Required<PointerOptions> = { parallax: 100, wind: 100, damping: 20 }
 
 interface CloudSkyProps {
   style?: React.CSSProperties
@@ -94,7 +84,7 @@ interface CloudSkyProps {
   size?: number
   clouds?: Clouds
   sun?: Sun
-  pointer?: Pointer
+  pointer?: PointerOptions
   /** Star brightness 0–1 (0 = none). */
   stars?: number
   /** Draw a moon at the sun position, brightness 0–1. */
@@ -102,61 +92,103 @@ interface CloudSkyProps {
   maxDpr?: number
 }
 
+/** Props → the sky's live inputs: defaults filled, everything clamped to the range the shader expects. */
+function inputsOf(props: CloudSkyProps) {
+  const clouds = { ...CLOUD_DEFAULTS, ...props.clouds }
+  const sun = { ...SUN_DEFAULTS, ...props.sun }
+  const pointer = { ...POINTER_DEFAULTS, ...props.pointer }
+  return {
+    zenith: parseColor(props.background ?? DEFAULT_BACKGROUND, [0.369, 0.576, 0.824, 1]),
+    horizon: parseColor(props.baseColor ?? '#B4D2F0', [0.706, 0.824, 0.941, 1]),
+    cloud: parseColor(props.accentColor ?? '#FFFFFF', [1, 1, 1, 1]),
+    glow: parseColor(sun.glow, [0.91, 0.953, 1, 0.9]),
+    coverage: clampN(num(props.density ?? 100, 55), 0, 100) / 100,
+    speed: clampN(num(props.speed ?? 64, 50), 0, 100) / 50,
+    size: clampN(num(props.size ?? 130, 100), 20, 300) / 100,
+    softness: 4.5 / Math.max(0.15, clampN(num(clouds.softness, 100), 20, 300) / 100),
+    shadow: clampN(num(clouds.shadow, 100), 0, 200) / 100,
+    cirrus: clampN(num(clouds.cirrus, 45), 0, 100) / 100,
+    sunX: clampN(num(sun.x, 78), 0, 100) / 100,
+    sunY: clampN(num(sun.y, 92), 0, 100) / 100,
+    parallax: clampN(num(pointer.parallax, 100), 0, 300) / 100,
+    wind: clampN(num(pointer.wind, 100), 0, 300) / 100,
+    damping: clampN(num(pointer.damping, 20), 1, 100),
+    stars: clampN(num(props.stars ?? 0, 0), 0, 1),
+    moon: clampN(num(props.moon ?? 0, 0), 0, 1),
+    maxDpr: clampN(num(props.maxDpr ?? DEFAULT_MAX_DPR, 1), 1, 2),
+  }
+}
+type Inputs = ReturnType<typeof inputsOf>
+
+/** Sizes the drawing buffer to the CSS size at a capped device-pixel ratio; returns that ratio. */
+function fitCanvas(canvas: HTMLCanvasElement, fixed: { w: number; h: number }, maxDpr: number) {
+  const dpr = Math.min(window.devicePixelRatio || 1, maxDpr)
+  const width = Math.max(1, Math.round((fixed.w || canvas.clientWidth || 1200) * dpr))
+  const height = Math.max(1, Math.round((fixed.h || canvas.clientHeight || 800) * dpr))
+  if (canvas.width !== width || canvas.height !== height) {
+    canvas.width = width
+    canvas.height = height
+  }
+  return dpr
+}
+
+type Pointer = { x: number; y: number; inside: boolean }
+/** Where the cloud layers have drifted to, and how far the sky leans toward the pointer. */
+type Drift = { nearX: number; farX: number; cirrusX: number; leanX: number; leanY: number }
+
+/** Leans toward the pointer (damped) and moves each layer by its drift speed, faster in a pointer gust. */
+function stepDrift(d: Drift, v: Inputs, pointer: Pointer, dt: number) {
+  const k = 1 - Math.exp(-v.damping * 0.12 * dt)
+  d.leanX += ((pointer.inside ? pointer.x : 0) - d.leanX) * k
+  d.leanY += ((pointer.inside ? pointer.y : 0) - d.leanY) * k
+  const rate = v.speed * (1 + d.leanX * v.wind)
+  d.nearX = (d.nearX - NEAR_DRIFT * rate * dt) % 1000
+  d.farX = (d.farX - FAR_DRIFT * rate * dt) % 1000
+  d.cirrusX = (d.cirrusX - CIRRUS_DRIFT * rate * dt) % 1000
+}
+
+type Uniform = (name: string) => WebGLUniformLocation | null
+
+/** Uploads this frame's uniforms and draws the full-screen triangle. */
+function drawSky(gl: WebGLRenderingContext, u: Uniform, v: Inputs, d: Drift, now: number, dpr: number) {
+  const { width, height } = gl.canvas
+  gl.viewport(0, 0, width, height)
+  gl.uniform2f(u('uRes'), width, height)
+  gl.uniform1f(u('uNearX'), d.nearX)
+  gl.uniform1f(u('uFarX'), d.farX)
+  gl.uniform1f(u('uCirrusX'), d.cirrusX)
+  gl.uniform1f(u('uCoverage'), v.coverage)
+  gl.uniform1f(u('uSize'), v.size)
+  gl.uniform1f(u('uSoftness'), v.softness)
+  gl.uniform1f(u('uShadow'), v.shadow)
+  gl.uniform1f(u('uCirrus'), v.cirrus)
+  gl.uniform2f(u('uSun'), v.sunX, v.sunY)
+  gl.uniform2f(u('uParallax'), -d.leanX * v.parallax * 0.07, -d.leanY * v.parallax * 0.05)
+  gl.uniform3f(u('uZenith'), v.zenith[0], v.zenith[1], v.zenith[2])
+  gl.uniform3f(u('uHorizon'), v.horizon[0], v.horizon[1], v.horizon[2])
+  gl.uniform3f(u('uCloud'), v.cloud[0], v.cloud[1], v.cloud[2])
+  gl.uniform4f(u('uGlow'), ...v.glow)
+  gl.uniform1f(u('uStars'), v.stars)
+  gl.uniform1f(u('uMoon'), v.moon)
+  gl.uniform1f(u('uTime'), (now / 1000) % 1000)
+  gl.uniform1f(u('uDpr'), dpr)
+  gl.drawArrays(gl.TRIANGLES, 0, 3)
+}
+
 export function CloudSky(props: CloudSkyProps) {
-  const {
-    style,
-    background = '#0075FF',
-    baseColor = '#B4D2F0',
-    accentColor = '#FFFFFF',
-    density = 100,
-    speed = 64,
-    size = 130,
-    clouds,
-    sun,
-    pointer,
-    width,
-    height,
-    stars = 0,
-    moon = 0,
-    maxDpr = DEFAULT_MAX_DPR,
-  } = props
-
-  const clouds_ = { ...CLOUD_DEFAULTS, ...(clouds || {}) }
-  const sun_ = { ...SUN_DEFAULTS, ...(sun || {}) }
-  const pointer_ = { ...POINTER_DEFAULTS, ...(pointer || {}) }
-
+  const { style, background = DEFAULT_BACKGROUND, width, height } = props
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const sizeRef = useRef({ w: 0, h: 0 })
-
   // Every live input is read from a ref inside the loop, so a weather change never rebuilds the GL context.
-  const vRef = useRef<Record<string, number | string>>({})
-  const live: Record<string, number | string> = {
-    zenith: background,
-    horizon: baseColor,
-    cloud: accentColor,
-    glow: sun_.glow,
-    coverage: clampN(num(density, 55), 0, 100) / 100,
-    speed: clampN(num(speed, 50), 0, 100) / 50,
-    size: clampN(num(size, 100), 20, 300) / 100,
-    softness: 4.5 / Math.max(0.15, clampN(num(clouds_.softness, 100), 20, 300) / 100),
-    shadow: clampN(num(clouds_.shadow, 100), 0, 200) / 100,
-    cirrus: clampN(num(clouds_.cirrus, 45), 0, 100) / 100,
-    sunX: clampN(num(sun_.x, 78), 0, 100) / 100,
-    sunY: clampN(num(sun_.y, 92), 0, 100) / 100,
-    parallax: clampN(num(pointer_.parallax, 100), 0, 300) / 100,
-    wind: clampN(num(pointer_.wind, 100), 0, 300) / 100,
-    damping: clampN(num(pointer_.damping, 20), 1, 100),
-    stars: clampN(num(stars, 0), 0, 1),
-    moon: clampN(num(moon, 0), 0, 1),
-    maxDpr: clampN(num(maxDpr, 1), 1, 2),
-  }
+  const inputs = inputsOf(props)
+  const vRef = useRef(inputs)
   // Refs are written after render (React's rules), and before the effects below read them: effects run in order.
   useEffect(() => {
     sizeRef.current = { w: num(width, 0), h: num(height, 0) }
-    vRef.current = live
+    vRef.current = inputs
   })
 
-  const ptrRef = useRef({ x: 0, y: 0, inside: false })
+  const ptrRef = useRef<Pointer>({ x: 0, y: 0, inside: false })
   const redrawRef = useRef<() => void>(() => {})
 
   useEffect(() => {
@@ -165,98 +197,26 @@ export function CloudSky(props: CloudSkyProps) {
     const gl = canvas.getContext('webgl', { alpha: false, antialias: false, depth: false })
     if (!gl) return // the parent's CSS gradient stays visible
 
-    const vs = compile(gl, gl.VERTEX_SHADER, VERT_SRC)
-    const fs = compile(gl, gl.FRAGMENT_SHADER, FRAG_SRC)
-    if (!vs || !fs) return
-    const prog = gl.createProgram()
+    const prog = createProgram(gl, VERT_SRC, FRAG_SRC, 'CloudSky')
     if (!prog) return
-    gl.attachShader(prog, vs)
-    gl.attachShader(prog, fs)
-    gl.linkProgram(prog)
-    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
-      console.error('CloudSky link:', gl.getProgramInfoLog(prog))
-      return
-    }
     gl.useProgram(prog)
-
-    const buf = gl.createBuffer()
-    gl.bindBuffer(gl.ARRAY_BUFFER, buf)
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW)
-    const aPos = gl.getAttribLocation(prog, 'a_pos')
-    gl.enableVertexAttribArray(aPos)
-    gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0)
-
+    bindFullScreenTriangle(gl, prog, 'a_pos')
     const locs: Record<string, WebGLUniformLocation | null> = {}
-    const u = (name: string) => {
-      if (!(name in locs)) locs[name] = gl.getUniformLocation(prog, name)
-      return locs[name] ?? null
-    }
+    const u: Uniform = name => (locs[name] ??= gl.getUniformLocation(prog, name))
 
     const motion = window.matchMedia('(prefers-reduced-motion: reduce)')
+    const drift: Drift = { nearX: 0, farX: 0, cirrusX: 0, leanX: 0, leanY: 0 }
     let raf = 0
     let last = performance.now()
     let lastDraw = 0
-    let nearX = 0
-    let farX = 0
-    let cirrusX = 0
-    let leanX = 0
-    let leanY = 0
 
     const draw = (now: number) => {
       const dt = Math.min(0.05, (now - last) / 1000)
       last = now
       const v = vRef.current
-      const p = ptrRef.current
-
-      const k = 1 - Math.exp(-(v.damping as number) * 0.12 * dt)
-      leanX += ((p.inside ? p.x : 0) - leanX) * k
-      leanY += ((p.inside ? p.y : 0) - leanY) * k
-
-      const gust = 1 + leanX * (v.wind as number)
-      const rate = (v.speed as number) * gust
-      nearX = (nearX - NEAR_DRIFT * rate * dt) % 1000
-      farX = (farX - FAR_DRIFT * rate * dt) % 1000
-      cirrusX = (cirrusX - CIRRUS_DRIFT * rate * dt) % 1000
-
-      const dpr = Math.min(window.devicePixelRatio || 1, v.maxDpr as number)
-      const cw = sizeRef.current.w || canvas.clientWidth || 1200
-      const ch = sizeRef.current.h || canvas.clientHeight || 800
-      const bw = Math.max(1, Math.round(cw * dpr))
-      const bh = Math.max(1, Math.round(ch * dpr))
-      if (canvas.width !== bw || canvas.height !== bh) {
-        canvas.width = bw
-        canvas.height = bh
-      }
-      gl.viewport(0, 0, bw, bh)
-
-      const zen = parseColor(v.zenith as string, [0.369, 0.576, 0.824, 1])
-      const hor = parseColor(v.horizon as string, [0.706, 0.824, 0.941, 1])
-      const cld = parseColor(v.cloud as string, [1, 1, 1, 1])
-      const glow = parseColor(v.glow as string, [0.91, 0.953, 1, 0.9])
-
-      gl.uniform2f(u('uRes'), bw, bh)
-      gl.uniform1f(u('uNearX'), nearX)
-      gl.uniform1f(u('uFarX'), farX)
-      gl.uniform1f(u('uCirrusX'), cirrusX)
-      gl.uniform1f(u('uCoverage'), v.coverage as number)
-      gl.uniform1f(u('uSize'), v.size as number)
-      gl.uniform1f(u('uSoftness'), v.softness as number)
-      gl.uniform1f(u('uShadow'), v.shadow as number)
-      gl.uniform1f(u('uCirrus'), v.cirrus as number)
-      gl.uniform2f(u('uSun'), v.sunX as number, v.sunY as number)
-      gl.uniform2f(u('uParallax'), -leanX * (v.parallax as number) * 0.07, -leanY * (v.parallax as number) * 0.05)
-      gl.uniform3f(u('uZenith'), zen[0], zen[1], zen[2])
-      gl.uniform3f(u('uHorizon'), hor[0], hor[1], hor[2])
-      gl.uniform3f(u('uCloud'), cld[0], cld[1], cld[2])
-      gl.uniform4f(u('uGlow'), glow[0], glow[1], glow[2], glow[3])
-      gl.uniform1f(u('uStars'), v.stars as number)
-      gl.uniform1f(u('uMoon'), v.moon as number)
-      gl.uniform1f(u('uTime'), (now / 1000) % 1000)
-      gl.uniform1f(u('uDpr'), dpr)
-
-      gl.drawArrays(gl.TRIANGLES, 0, 3)
+      stepDrift(drift, v, ptrRef.current, dt)
+      drawSky(gl, u, v, drift, now, fitCanvas(canvas, sizeRef.current, v.maxDpr))
     }
-
     const loop = (now: number) => {
       if (now - lastDraw >= FRAME_MS) {
         draw(now)
@@ -264,10 +224,9 @@ export function CloudSky(props: CloudSkyProps) {
       }
       raf = requestAnimationFrame(loop)
     }
-    // Reduced motion: one still frame, redrawn only when the weather or the size changes.
+    // Reduced motion, or no GPU (software WebGL): one still frame, redrawn only when the weather or the size changes.
     // Otherwise the first frame at once and the loop once the page has settled (lib/ambient).
     let disposed = false
-    // No GPU (software WebGL): one still frame, like reduced motion.
     const still = softwareGl(gl)
     const start = () => {
       cancelAnimationFrame(raf)
@@ -280,38 +239,37 @@ export function CloudSky(props: CloudSkyProps) {
         raf = requestAnimationFrame(loop)
       })
     }
-    redrawRef.current = () => {
+    const redraw = () => {
       if (motion.matches || still) draw(performance.now())
     }
+    redrawRef.current = redraw
 
-    const track = (e: PointerEvent) => {
-      const r = canvas.getBoundingClientRect()
-      if (r.width <= 0 || r.height <= 0) return
-      ptrRef.current.x = ((e.clientX - r.left) / r.width) * 2 - 1
-      ptrRef.current.y = 1 - ((e.clientY - r.top) / r.height) * 2
-      ptrRef.current.inside = true
-    }
     const onLeave = () => {
       ptrRef.current.inside = false
     }
-
     // The sky sits behind the page, so its own pointer events never fire: read the window instead.
-    window.addEventListener('pointermove', track)
-    document.documentElement.addEventListener('pointerleave', onLeave)
-    window.addEventListener('blur', onLeave)
-    motion.addEventListener('change', start)
-    window.addEventListener('resize', redrawRef.current)
+    const cleanups = [
+      listen<PointerEvent>(window, 'pointermove', e => {
+        const r = canvas.getBoundingClientRect()
+        if (r.width <= 0 || r.height <= 0) return
+        ptrRef.current = {
+          x: ((e.clientX - r.left) / r.width) * 2 - 1,
+          y: 1 - ((e.clientY - r.top) / r.height) * 2,
+          inside: true,
+        }
+      }),
+      listen(document.documentElement, 'pointerleave', onLeave),
+      listen(window, 'blur', onLeave),
+      listen(motion, 'change', start),
+      listen(window, 'resize', redraw),
+    ]
     start()
 
     // Never loseContext(): StrictMode's mount -> cleanup -> mount would reuse a force-lost one.
     return () => {
       disposed = true
       cancelAnimationFrame(raf)
-      window.removeEventListener('pointermove', track)
-      document.documentElement.removeEventListener('pointerleave', onLeave)
-      window.removeEventListener('blur', onLeave)
-      motion.removeEventListener('change', start)
-      window.removeEventListener('resize', redrawRef.current)
+      for (const off of cleanups) off()
     }
   }, [])
 

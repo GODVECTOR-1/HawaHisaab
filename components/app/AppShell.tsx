@@ -55,30 +55,6 @@ export function AppShell({ children }: { children: ReactNode }) {
     }
   }
 
-  const nav = (className: string) => (
-    <nav aria-label={t('app.navigation')} className={className}>
-      <JellyRadio
-        items={tabs.map(({ href, icon: Icon, key }) => ({
-          value: href,
-          label: t(`app.${key}`),
-          icon: <Icon size={16} />,
-        }))}
-        value={current}
-        onChange={href => router.push(href)}
-        size="nav"
-        gap={3}
-        radius={22}
-        swell={0.12}
-        barge={4}
-        ariaLabel={t('app.pages')}
-        chipColor="var(--nav-chip)"
-        activeColor="var(--nav-active)"
-        textColor="var(--nav-text)"
-        activeTextColor="var(--nav-active-text)"
-      />
-    </nav>
-  )
-
   return (
     <div className="min-h-screen text-ink dark:text-white">
       {/* The live weather sky sits behind every app page; the glass cards read against it. */}
@@ -106,7 +82,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <span className="block truncate text-sm font-extrabold">HawaHisaab</span>
           </span>
         </Link>
-        {nav('glass hidden rounded-full lg:block')}
+        <TabNav className="glass hidden rounded-full lg:block" current={current} />
         <div className="flex shrink-0 items-center gap-1.5">
           <button
             type="button"
@@ -141,39 +117,73 @@ export function AppShell({ children }: { children: ReactNode }) {
           {toast}
         </p>
       )}
-      {copyText !== null && (
-        <div className="fixed inset-0 z-50 grid place-items-center bg-ink/50 p-4">
-          <section
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="copy-title"
-            className="w-full max-w-md rounded-3xl bg-paper p-6 text-ink shadow-2xl dark:text-white"
-          >
-            <h2 id="copy-title" className="text-xl font-extrabold">
-              {t('share.copyTitle')}
-            </h2>
-            <p className="mt-1 text-sm">{t('share.copyHelp')}</p>
-            <textarea
-              readOnly
-              onFocus={e => e.currentTarget.select()}
-              value={copyText}
-              rows={8}
-              aria-label={t('share.copyTitle')}
-              className="mt-3 w-full rounded-xl border border-ink/15 bg-transparent p-3 text-sm"
-            />
-            <div className="mt-4 flex justify-end">
-              <button
-                type="button"
-                onClick={() => setCopyText(null)}
-                className="min-h-11 rounded-full bg-ink px-5 font-bold text-paper"
-              >
-                {t('common.close')}
-              </button>
-            </div>
-          </section>
+      {copyText !== null && <CopyDialog text={copyText} onClose={() => setCopyText(null)} />}
+      <TabNav
+        className="glass safe-bottom fixed inset-x-0 bottom-0 z-30 flex justify-center rounded-t-[1.75rem] pt-1 lg:hidden"
+        current={current}
+      />
+    </div>
+  )
+}
+
+/** The four tabs (top bar on desktop, bottom bar on phones); `current` is the tab to show selected, or none. */
+function TabNav({ className, current }: { className: string; current: string }) {
+  const router = useRouter()
+  const { t } = useLanguage()
+  return (
+    <nav aria-label={t('app.navigation')} className={className}>
+      <JellyRadio
+        items={tabs.map(({ href, icon: Icon, key }) => ({
+          value: href,
+          label: t(`app.${key}`),
+          icon: <Icon size={16} />,
+        }))}
+        value={current}
+        onChange={href => router.push(href)}
+        size="nav"
+        gap={3}
+        radius={22}
+        swell={0.12}
+        barge={4}
+        ariaLabel={t('app.pages')}
+        chipColor="var(--nav-chip)"
+        activeColor="var(--nav-active)"
+        textColor="var(--nav-text)"
+        activeTextColor="var(--nav-active-text)"
+      />
+    </nav>
+  )
+}
+
+/** The share fallback when there is no share sheet and no clipboard: the text, selected on focus, to copy by hand. */
+function CopyDialog({ text, onClose }: { text: string; onClose: () => void }) {
+  const { t } = useLanguage()
+  return (
+    <div className="fixed inset-0 z-50 grid place-items-center bg-ink/50 p-4">
+      <section
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="copy-title"
+        className="w-full max-w-md rounded-3xl bg-paper p-6 text-ink shadow-2xl dark:text-white"
+      >
+        <h2 id="copy-title" className="text-xl font-extrabold">
+          {t('share.copyTitle')}
+        </h2>
+        <p className="mt-1 text-sm">{t('share.copyHelp')}</p>
+        <textarea
+          readOnly
+          onFocus={e => e.currentTarget.select()}
+          value={text}
+          rows={8}
+          aria-label={t('share.copyTitle')}
+          className="mt-3 w-full rounded-xl border border-ink/15 bg-transparent p-3 text-sm"
+        />
+        <div className="mt-4 flex justify-end">
+          <button type="button" onClick={onClose} className="min-h-11 rounded-full bg-ink px-5 font-bold text-paper">
+            {t('common.close')}
+          </button>
         </div>
-      )}
-      {nav('glass safe-bottom fixed inset-x-0 bottom-0 z-30 flex justify-center rounded-t-[1.75rem] pt-1 lg:hidden')}
+      </section>
     </div>
   )
 }

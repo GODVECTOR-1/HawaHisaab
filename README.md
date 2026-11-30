@@ -39,7 +39,8 @@ HawaHisaab helps **families with children, elderly members, commuters and studen
 ### Code Quality
 
 - **TypeScript strict** with `noUncheckedIndexedAccess` — `npm run typecheck` passes with 0 errors
-- **ESLint** with `eslint-config-next`, `typescript-eslint/strict`, `jsx-a11y/recommended` — [`eslint.config.mjs`](eslint.config.mjs)
+- **ESLint** with `eslint-config-next`, `typescript-eslint/strict`, `jsx-a11y/recommended` — [`eslint.config.mjs`](eslint.config.mjs); size and complexity limits on all app code (functions ≤ 150 lines, complexity ≤ 25, nesting ≤ 4, ≤ 6 parameters)
+- **Prettier** formatting checked in CI (`npm run format:check`); pages are thin compositions of `_components/` and tested `_lib/` helpers
 - Zod schemas shared between client and server — [`lib/core/schemas.ts`](lib/core/schemas.ts)
 - CI runs lint, typecheck, test, build, audit and a key-grep on every push — [`.github/workflows/ci.yml`](.github/workflows/ci.yml)
 
@@ -61,7 +62,7 @@ HawaHisaab helps **families with children, elderly members, commuters and studen
 
 ### Testing
 
-- **296 unit/component tests** across 29 test files — `npm test`; coverage gate (`npx vitest run --coverage`): 100% lines on `lib/core`, 95%+ on all of `lib/` and the app helpers ([`vitest.config.mts`](vitest.config.mts))
+- **320 unit/component tests** across 35 test files — `npm test`; coverage gate (`npx vitest run --coverage`): 100% lines on `lib/core`, 95%+ on all of `lib/` and the app helpers ([`vitest.config.mts`](vitest.config.mts))
 - Component tests with Testing Library: BreathRing, ImpactChip, HourStrip, PlanStatusChip, What-If, Delete-data flow, Share fallback, city-search keyboard (combobox) — [`test/components/`](test/components/)
 - Server route tests for every API endpoint — [`test/server/`](test/server/)
 - Core maths: AQI, dose, emissions, indoor model, forecast, actions — [`test/core/`](test/core/)

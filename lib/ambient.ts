@@ -28,3 +28,15 @@ export function softwareGl(gl: WebGLRenderingContext | WebGL2RenderingContext): 
   const renderer = String(info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER))
   return /swiftshader|llvmpipe|softpipe|software/i.test(renderer)
 }
+
+/** addEventListener that returns its own removal, so an effect can collect every cleanup in one list. */
+export function listen<E extends Event>(
+  target: EventTarget,
+  type: string,
+  handler: (event: E) => void,
+  options?: AddEventListenerOptions,
+): () => void {
+  const listener = handler as EventListener
+  target.addEventListener(type, listener, options)
+  return () => target.removeEventListener(type, listener)
+}
